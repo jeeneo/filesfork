@@ -337,7 +337,7 @@ object EditorLanguages {
         "handlebars" to "handlebars", "hbs" to "handlebars", "hh" to "cpp", "hlsl" to "hlsl",
         "hpp" to "cpp", "htm" to "html", "html" to "html", "hxx" to "cpp", "iced" to "coffee",
         "ini" to "ini", "ino" to "cpp", "j2" to "jinja", "jade" to "pug", "java" to "java",
-        "properties" to "java-properties",
+        "properties" to "java-properties", "eel" to "eel2",
         "jinja" to "jinja", "jinja2" to "jinja", "jl" to "julia", "js" to "javascript",
         "json" to "json", "jsonc" to "jsonc", "jsonnet" to "jsonnet", "jsx" to "jsx",
         "justfile" to "just", "ksh" to "shellscript", "less" to "less", "libsonnet" to "jsonnet",
