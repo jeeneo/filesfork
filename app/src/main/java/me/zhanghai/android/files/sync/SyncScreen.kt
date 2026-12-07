@@ -595,6 +595,8 @@ private fun SyncMissingDialog(
 ) {
     var missingOnTargetAction by remember(plan) { mutableStateOf(SyncMissingAction.Skip) }
     var missingOnSourceAction by remember(plan) { mutableStateOf(SyncMissingAction.Skip) }
+    var conflictAction by remember(plan) { mutableStateOf(SyncConflictAction.Skip) }
+    val hasMissing = plan.missingOnTarget.isNotEmpty() || plan.missingOnSource.isNotEmpty()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.sync_missing_title)) },
@@ -603,36 +605,65 @@ private fun SyncMissingDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.sync_missing_message),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                if (hasMissing) {
+                    Text(
+                        text = stringResource(R.string.sync_missing_message),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
                 if (plan.missingOnTarget.isNotEmpty()) {
-                    MissingActionsSection(
+                    ChoiceSection(
                         title = stringResource(
                             R.string.sync_missing_on_target, plan.missingOnTarget.size
                         ),
-                        choices = listOf(
-                            SyncMissingAction.Copy to R.string.sync_missing_copy_to_target,
-                            SyncMissingAction.Delete to R.string.sync_missing_delete_from_source,
-                            SyncMissingAction.Skip to R.string.sync_missing_skip,
-                        ),
+                        choices = buildList {
+                            add(SyncMissingAction.Copy to R.string.sync_missing_copy_to_target)
+                            if (plan.missingOnTarget.any { !it.isRoot }) {
+                                add(
+                                    SyncMissingAction.Delete to
+                                            R.string.sync_missing_delete_from_source
+                                )
+                            }
+                            add(SyncMissingAction.Skip to R.string.sync_missing_skip)
+                        },
                         selected = missingOnTargetAction,
                         onSelect = { missingOnTargetAction = it },
+                        paths = plan.missingOnTarget.map { it.source },
                     )
                 }
                 if (plan.missingOnSource.isNotEmpty()) {
-                    MissingActionsSection(
+                    ChoiceSection(
                         title = stringResource(
                             R.string.sync_missing_on_source, plan.missingOnSource.size
                         ),
-                        choices = listOf(
-                            SyncMissingAction.Copy to R.string.sync_missing_copy_to_source,
-                            SyncMissingAction.Delete to R.string.sync_missing_delete_from_target,
-                            SyncMissingAction.Skip to R.string.sync_missing_skip,
-                        ),
+                        choices = buildList {
+                            add(SyncMissingAction.Copy to R.string.sync_missing_copy_to_source)
+                            if (plan.missingOnSource.any { !it.isRoot }) {
+                                add(
+                                    SyncMissingAction.Delete to
+                                            R.string.sync_missing_delete_from_target
+                                )
+                            }
+                            add(SyncMissingAction.Skip to R.string.sync_missing_skip)
+                        },
                         selected = missingOnSourceAction,
                         onSelect = { missingOnSourceAction = it },
+                        paths = plan.missingOnSource.map { it.target },
+                    )
+                }
+                if (plan.conflicts.isNotEmpty()) {
+                    ChoiceSection(
+                        title = stringResource(
+                            R.string.sync_conflict_type_title, plan.conflicts.size
+                        ),
+                        choices = listOf(
+                            SyncConflictAction.UseSource to R.string.sync_conflict_type_use_source,
+                            SyncConflictAction.UseTarget to R.string.sync_conflict_type_use_target,
+                            SyncConflictAction.Skip to R.string.sync_missing_skip,
+                        ),
+                        selected = conflictAction,
+                        onSelect = { conflictAction = it },
+                        paths = plan.conflicts.map { it.source },
                     )
                 }
             }
@@ -644,6 +675,7 @@ private fun SyncMissingDialog(
                         SyncMissingResolution(
                             missingOnTarget = missingOnTargetAction,
                             missingOnSource = missingOnSourceAction,
+                            conflicts = conflictAction,
                         )
                     )
                 }
@@ -668,11 +700,12 @@ private fun SyncMissingDialog(
 }
 
 @Composable
-private fun MissingActionsSection(
+private fun <T> ChoiceSection(
     title: String,
-    choices: List<Pair<SyncMissingAction, Int>>,
-    selected: SyncMissingAction,
-    onSelect: (SyncMissingAction) -> Unit,
+    choices: List<Pair<T, Int>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    paths: List<Path>,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -691,6 +724,24 @@ private fun MissingActionsSection(
                     label = { Text(stringResource(label)) },
                 )
             }
+        }
+        for (path in paths.take(MAX_DISPLAYED_CHOICE_PATHS)) {
+            Text(
+                text = path.toUserFriendlyString(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (paths.size > MAX_DISPLAYED_CHOICE_PATHS) {
+            Text(
+                text = stringResource(
+                    R.string.sync_missing_more, paths.size - MAX_DISPLAYED_CHOICE_PATHS
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -1093,6 +1144,8 @@ private fun Path.displayName(): String =
     fileName?.toString()?.takeIf { it.isNotEmpty() } ?: toUserFriendlyString()
 
 private const val MAX_DISPLAYED_SYNC_ACTIONS = 100
+
+private const val MAX_DISPLAYED_CHOICE_PATHS = 5
 
 @Composable
 private fun syncSummaryText(summary: SyncSummary): String {

@@ -124,23 +124,37 @@ sealed interface SyncAction {
     ) : SyncAction
 }
 
-data class SyncMissingPair(val source: Path, val target: Path)
-
 enum class SyncMissingAction {
     Copy,
     Delete,
     Skip,
 }
 
+data class SyncMissingPair(
+    val source: Path,
+    val target: Path,
+    val isRoot: Boolean = false,
+)
+
+data class SyncConflictPair(val source: Path, val target: Path)
+
+enum class SyncConflictAction {
+    UseSource,
+    UseTarget,
+    Skip,
+}
+
 data class SyncMissingResolution(
     val missingOnTarget: SyncMissingAction = SyncMissingAction.Skip,
     val missingOnSource: SyncMissingAction = SyncMissingAction.Skip,
+    val conflicts: SyncConflictAction = SyncConflictAction.Skip,
 )
 
 data class SyncPlan(
     val actions: List<SyncAction>,
     val missingOnTarget: List<SyncMissingPair> = emptyList(),
     val missingOnSource: List<SyncMissingPair> = emptyList(),
+    val conflicts: List<SyncConflictPair> = emptyList(),
 ) {
     val summary: SyncSummary = SyncSummary(
         pushCount = actions.count {
@@ -153,7 +167,7 @@ data class SyncPlan(
     )
 
     val hasMissing: Boolean
-        get() = missingOnTarget.isNotEmpty() || missingOnSource.isNotEmpty()
+        get() = missingOnTarget.isNotEmpty() || missingOnSource.isNotEmpty() || conflicts.isNotEmpty()
 
     fun resolved(resolution: SyncMissingResolution): SyncPlan =
         SyncEngine.resolveMissing(this, resolution)

@@ -32,28 +32,43 @@ internal object SyncEngine {
         val actions = mutableListOf<SyncAction>()
         val missingOnTarget = mutableListOf<SyncMissingPair>()
         val missingOnSource = mutableListOf<SyncMissingPair>()
-        for ((path) in sourceItems) {
-            val target =
-                path.fileName?.let { targetDirectory.resolveForeign(it) } ?: targetDirectory
-            if (path == target || target.startsWith(path)) {
-                // don't sync into self
+        val conflicts = mutableListOf<SyncConflictPair>()
+        val syncContentsIntoTarget = sourceItems.size == 1 && sourceItems[0].isDirectory
+        for (item in sourceItems) {
+            val source = item.path
+            val target = if (syncContentsIntoTarget) {
+                targetDirectory
+            } else {
+                val name = source.fileName ?: continue
+                targetDirectory.resolveForeign(name)
+            }
+            if (source == target || target.startsWith(source) || source.startsWith(target)) {
                 continue
             }
             when (options.direction) {
                 SyncDirection.Push -> planOneWay(
-                    path, target, Side.Source, actions, options
+                    source, target, Side.Source, actions, options
                 )
-
                 SyncDirection.Pull -> planOneWay(
-                    target, path, Side.Target, actions, options
+                    target, source, Side.Target, actions, options
                 )
-
-                SyncDirection.TwoWay -> planTwoWay(
-                    path, target, options, actions, missingOnTarget, missingOnSource
-                )
+                SyncDirection.TwoWay -> if (source.attributesOrNull() == null) {
+                } else if (target.attributesOrNull() == null) {
+                    missingOnTarget += SyncMissingPair(source, target, isRoot = true)
+                } else {
+                    planTwoWay(
+                        source,
+                        target,
+                        options,
+                        actions,
+                        missingOnTarget,
+                        missingOnSource,
+                        conflicts,
+                    )
+                }
             }
         }
-        return SyncPlan(actions, missingOnTarget, missingOnSource)
+        return SyncPlan(actions, missingOnTarget, missingOnSource, conflicts)
     }
 
     fun execute(action: SyncAction, options: SyncOptions) {
@@ -74,30 +89,55 @@ internal object SyncEngine {
         resolution: SyncMissingResolution,
     ): SyncPlan {
         val actions = plan.actions.toMutableList()
-        for ((source, target) in plan.missingOnTarget) {
-            when (resolution.missingOnTarget) {
+        for (pair in plan.missingOnTarget) {
+            val action = if (pair.isRoot && resolution.missingOnTarget == SyncMissingAction.Delete) {
+                SyncMissingAction.Skip
+            } else {
+                resolution.missingOnTarget
+            }
+            when (action) {
                 SyncMissingAction.Copy -> planCopy(
-                    source, target, SyncOperation.Push, actions
+                    pair.source, pair.target, SyncOperation.Push, actions
                 )
 
                 SyncMissingAction.Delete -> actions += SyncAction.Delete(
-                    source, SyncOperation.DeleteSource
+                    pair.source, SyncOperation.DeleteSource
                 )
 
                 SyncMissingAction.Skip -> Unit
             }
         }
-        for ((source, target) in plan.missingOnSource) {
-            when (resolution.missingOnSource) {
+        for (pair in plan.missingOnSource) {
+            val action = if (pair.isRoot && resolution.missingOnSource == SyncMissingAction.Delete) {
+                SyncMissingAction.Skip
+            } else {
+                resolution.missingOnSource
+            }
+            when (action) {
                 SyncMissingAction.Copy -> planCopy(
-                    target, source, SyncOperation.Pull, actions
+                    pair.target, pair.source, SyncOperation.Pull, actions
                 )
 
                 SyncMissingAction.Delete -> actions += SyncAction.Delete(
-                    target, SyncOperation.DeleteTarget
+                    pair.target, SyncOperation.DeleteTarget
                 )
 
                 SyncMissingAction.Skip -> Unit
+            }
+        }
+        for ((source, target) in plan.conflicts) {
+            when (resolution.conflicts) {
+                SyncConflictAction.UseSource -> {
+                    actions += SyncAction.Delete(target, SyncOperation.DeleteTarget)
+                    planCopy(source, target, SyncOperation.Push, actions)
+                }
+
+                SyncConflictAction.UseTarget -> {
+                    actions += SyncAction.Delete(source, SyncOperation.DeleteSource)
+                    planCopy(target, source, SyncOperation.Pull, actions)
+                }
+
+                SyncConflictAction.Skip -> Unit
             }
         }
         return SyncPlan(actions)
@@ -161,6 +201,7 @@ internal object SyncEngine {
         actions: MutableList<SyncAction>,
         missingOnTarget: MutableList<SyncMissingPair>,
         missingOnSource: MutableList<SyncMissingPair>,
+        conflicts: MutableList<SyncConflictPair>,
     ) {
         checkInterrupted()
         val sourceAttributes = source.attributesOrNull()
@@ -177,12 +218,16 @@ internal object SyncEngine {
         }
         if (sourceAttributes.isDirectory != targetAttributes.isDirectory) {
             when (conflictWinner(sourceAttributes, targetAttributes, options)) {
-                Side.Source -> {
+                Side.Source -> if (targetAttributes.isDirectory) {
+                    conflicts += SyncConflictPair(source, target)
+                } else {
                     actions += SyncAction.Delete(target, SyncOperation.DeleteTarget)
                     planCopy(source, target, SyncOperation.Push, actions)
                 }
 
-                Side.Target -> {
+                Side.Target -> if (sourceAttributes.isDirectory) {
+                    conflicts += SyncConflictPair(source, target)
+                } else {
                     actions += SyncAction.Delete(source, SyncOperation.DeleteSource)
                     planCopy(target, source, SyncOperation.Pull, actions)
                 }
@@ -198,7 +243,13 @@ internal object SyncEngine {
                 val targetChild =
                     targetChildren[name] ?: target.resolveForeign(sourceChild.fileName!!)
                 planTwoWay(
-                    sourceChild, targetChild, options, actions, missingOnTarget, missingOnSource
+                    sourceChild,
+                    targetChild,
+                    options,
+                    actions,
+                    missingOnTarget,
+                    missingOnSource,
+                    conflicts,
                 )
             }
             for ((name, targetChild) in targetChildren) {
@@ -210,6 +261,7 @@ internal object SyncEngine {
                         actions,
                         missingOnTarget,
                         missingOnSource,
+                        conflicts,
                     )
                 }
             }

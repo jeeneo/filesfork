@@ -786,6 +786,10 @@
     <string name="sync_missing_delete_from_source">Delete from source</string>
     <string name="sync_missing_delete_from_target">Delete from target</string>
     <string name="sync_missing_skip">Skip</string>
+    <string name="sync_missing_more">and %1$d more</string>
+    <string name="sync_conflict_type_title">%1$d changed between file and folder</string>
+    <string name="sync_conflict_type_use_source">Use source</string>
+    <string name="sync_conflict_type_use_target">Use target</string>
     <string name="sync_options_title">Options</string>
     <string name="sync_option_delete">Delete extra files</string>
     <string name="sync_option_delete_desc">Delete files from the destination that no longer exist at the origin.</string>

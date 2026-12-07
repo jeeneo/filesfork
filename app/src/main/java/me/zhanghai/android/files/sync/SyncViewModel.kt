@@ -112,11 +112,27 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
 
     fun resolveMissing(id: String, resolution: SyncMissingResolution) {
         val state = states[id] as? SyncState.NeedsResolution ?: return
-        val plan = state.plan.resolved(resolution)
-        if (state.previewOnly) {
-            states[id] = SyncState.Preview(plan)
-        } else {
-            execute(id, plan)
+        val plan = state.plan
+        val previewOnly = state.previewOnly
+        val options = group(id)?.options ?: return
+        jobs.remove(id)?.cancel()
+        states[id] = SyncState.Planning
+        jobs[id] = viewModelScope.launch {
+            try {
+                val resolved = runInterruptible(Dispatchers.IO) {
+                    plan.resolved(resolution)
+                }
+                if (previewOnly) {
+                    states[id] = SyncState.Preview(resolved)
+                } else {
+                    executePlan(id, resolved, options)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e.printStackTrace()
+                states[id] = SyncState.Idle
+            }
         }
     }
 
