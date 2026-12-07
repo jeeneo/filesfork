@@ -69,7 +69,6 @@ import texteditor.editor.EditorEffects
 import texteditor.editor.EditorSettings
 import texteditor.editor.createCodeEditor
 import texteditor.editor.linesToScan
-import ui.theme.ThemeEngine
 import texteditor.ui.bars.bottombar.CustomSearchBar
 import texteditor.ui.bars.bottombar.SymbolInputBar
 import texteditor.ui.bars.topbar.TopBarActions
@@ -78,6 +77,7 @@ import texteditor.ui.drawer.EditorDrawerSheet
 import texteditor.ui.screens.preview.PreviewScreen
 import texteditor.ui.screens.preview.PreviewState
 import texteditor.ui.screens.settings.EditorSettingsScreen
+import ui.theme.ThemeEngine
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val HIGHLIGHT_MAX_CHARS = 15_000_000
@@ -337,18 +337,20 @@ fun TextEditorScreen(
     LaunchedEffect(showSettings, viewModel.preview) {
         if (showSettings || viewModel.preview != null) editorRef?.hideSoftInput()
     }
-    BackHandler(enabled = !showSettings) {
+    val previewOpen = viewModel.preview != null
+    val drawerOpen = !drawerState.isClosed
+    val modified = viewModel.isModified
+    val interceptBack = previewOpen || drawerOpen || showSearchPanel || noDocuments || modified
+    BackHandler(enabled = interceptBack) {
         when {
-            viewModel.preview != null -> viewModel.closePreview()
-            !drawerState.isClosed -> scope.launch { drawerState.close() }
+            previewOpen -> viewModel.closePreview()
+            drawerOpen -> scope.launch { drawerState.close() }
             showSearchPanel -> closeSearch()
-            viewModel.openDocuments.isEmpty() -> onNavigateUp()
-            viewModel.isModified -> {
+            noDocuments -> onNavigateUp()
+            modified -> {
                 leaveAfterClose = true
                 viewModel.requestClose(viewModel.activeDocumentId)
             }
-
-            else -> leaveEditor()
         }
     }
     DisposableEffect(editorRef) {
