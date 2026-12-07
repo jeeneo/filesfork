@@ -3,10 +3,11 @@
 package texteditor
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -25,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -57,13 +57,14 @@ import androidx.compose.ui.viewinterop.AndroidView
 import io.github.rosemoe.sora.event.ContentChangeEvent
 import io.github.rosemoe.sora.event.SelectionChangeEvent
 import io.github.rosemoe.sora.widget.CodeEditor
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import texteditor.data.AppToasts
 import texteditor.data.EditorLanguages
 import texteditor.data.EmptyEditor
+import texteditor.data.PredictiveFadeOverlay
 import texteditor.data.PreloadSurface
-import texteditor.data.SlideInOverlay
 import texteditor.data.registry.FontRegistry
 import texteditor.editor.EditorEffects
 import texteditor.editor.EditorSettings
@@ -114,6 +115,36 @@ fun TextEditorScreen(
     }
     val saveButtonState = remember { mutableStateOf(SaveButtonState.IDLE) }
     val scope = rememberCoroutineScope()
+
+    val settingsTransition = remember { Animatable(if (showSettings) 1f else 0f) }
+    var settingsMounted by remember { mutableStateOf(showSettings) }
+    var settingsClosing by remember { mutableStateOf(false) }
+    LaunchedEffect(showSettings) {
+        if (showSettings) {
+            settingsClosing = false
+            settingsMounted = true
+            settingsTransition.animateTo(1f, tween(durationMillis = 220))
+        } else {
+            settingsClosing = true
+            settingsTransition.animateTo(0f, tween(durationMillis = 220))
+            settingsMounted = false
+        }
+    }
+
+    val previewTransition = remember { Animatable(if (viewModel.preview != null) 1f else 0f) }
+    var previewMounted by remember { mutableStateOf(viewModel.preview != null) }
+    var previewClosing by remember { mutableStateOf(false) }
+    LaunchedEffect(viewModel.preview != null) {
+        if (viewModel.preview != null) {
+            previewClosing = false
+            previewMounted = true
+            previewTransition.animateTo(1f, tween(durationMillis = 220))
+        } else {
+            previewClosing = true
+            previewTransition.animateTo(0f, tween(durationMillis = 220))
+            previewMounted = false
+        }
+    }
 
     var leaving by remember { mutableStateOf(false) }
     val noDocuments = viewModel.openDocuments.isEmpty() && !leaving
@@ -335,7 +366,10 @@ fun TextEditorScreen(
         if (viewModel.preview != null) shownPreview = viewModel.preview
     }
     LaunchedEffect(showSettings, viewModel.preview) {
-        if (showSettings || viewModel.preview != null) editorRef?.hideSoftInput()
+        if (showSettings || viewModel.preview != null) {
+            editorRef?.hideSoftInput()
+            editorRef?.hideEditorWindows()
+        }
     }
     val previewOpen = viewModel.preview != null
     val drawerOpen = !drawerState.isClosed
@@ -426,11 +460,6 @@ fun TextEditorScreen(
             else -> append(displayPath?.let(::fileNameOf) ?: "")
         }
     }
-    val editorOffset by animateDpAsState(
-        targetValue = if (showSettings) (-48).dp else 0.dp,
-        animationSpec = tween(durationMillis = 220),
-        label = "editorPush",
-    )
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -475,7 +504,6 @@ fun TextEditorScreen(
         ) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.offset(x = editorOffset),
                 contentWindowInsets = WindowInsets.ime,
                 topBar = {
                     TopBarActions(
@@ -689,14 +717,36 @@ fun TextEditorScreen(
             }
         }
 
-        SlideInOverlay(visible = showSettings) {
+        PredictiveBackHandler(enabled = showSettings) { progress ->
+            settingsClosing = true
+            try {
+                progress.collect { event ->
+                    settingsTransition.snapTo((1f - event.progress).coerceIn(0f, 1f))
+                }
+                showSettings = false
+            } catch (_: CancellationException) {
+                scope.launch {
+                    settingsTransition.animateTo(1f, tween(durationMillis = 220))
+                }
+            }
+        }
+
+        PredictiveFadeOverlay(
+            visible = settingsMounted,
+            reveal = { settingsTransition.value },
+            slideIn = !settingsClosing,
+        ) {
             EditorSettingsScreen(
                 viewModel = viewModel,
                 onNavigateUp = { showSettings = false },
             )
         }
 
-        SlideInOverlay(visible = viewModel.preview != null) {
+        PredictiveFadeOverlay(
+            visible = previewMounted,
+            reveal = { previewTransition.value },
+            slideIn = !previewClosing,
+        ) {
             shownPreview?.let { preview ->
                 PreviewScreen(
                     state = preview,

@@ -1,16 +1,14 @@
 package texteditor.data
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DriveFileMoveRtl
 import androidx.compose.material3.Icon
@@ -21,7 +19,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ui.theme.ThemeEngine
 
@@ -72,22 +73,51 @@ internal fun EditorLoadingIndicator(modifier: Modifier = Modifier) {
     )
 }
 
+private const val PREDICTIVE_BACK_EXIT_MIN_SCALE = 0.75f
+private const val PREDICTIVE_BACK_ENTER_MIN_SCALE = 0.95f
+private const val PREDICTIVE_BACK_SLIDE_FRACTION = 0.08f
+
 @Composable
-internal fun SlideInOverlay(
+internal fun PredictiveFadeOverlay(
     visible: Boolean,
+    reveal: () -> Float,
+    slideIn: Boolean,
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 28.dp,
+    scrimColor: Color = Color.Black,
+    maxScrimAlpha: Float = 0.8f,
     content: @Composable () -> Unit,
 ) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = slideInHorizontally(
-            animationSpec = tween(durationMillis = 220),
-            initialOffsetX = { it },
-        ),
-        exit = slideOutHorizontally(
-            animationSpec = tween(durationMillis = 220),
-            targetOffsetX = { it },
-        ),
-    ) {
-        content()
+    if (!visible) return
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .drawBehind {
+                val fraction = reveal().coerceIn(0f, 1f)
+                drawRect(scrimColor, alpha = fraction * maxScrimAlpha)
+            }) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val fraction = reveal().coerceIn(0f, 1f)
+                    val minScale = if (slideIn) {
+                        PREDICTIVE_BACK_ENTER_MIN_SCALE
+                    } else {
+                        PREDICTIVE_BACK_EXIT_MIN_SCALE
+                    }
+                    val scale = minScale + (1f - minScale) * fraction
+                    scaleX = scale
+                    scaleY = scale
+                    if (slideIn) {
+                        translationX = size.width * PREDICTIVE_BACK_SLIDE_FRACTION * (1f - fraction)
+                    }
+                    shape = RoundedCornerShape(cornerRadius.toPx())
+                    clip = true
+                },
+        ) {
+            content()
+        }
     }
 }

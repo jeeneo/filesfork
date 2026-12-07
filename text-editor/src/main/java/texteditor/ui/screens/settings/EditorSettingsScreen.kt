@@ -1,6 +1,5 @@
 package texteditor.ui.screens.settings
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,7 +49,6 @@ fun EditorSettingsScreen(
     viewModel: SoraEditorViewModel,
     onNavigateUp: () -> Unit,
 ) {
-    BackHandler(onBack = onNavigateUp)
     val context = LocalContext.current
     val fontDisplayName =
         viewModel.fontOptions.find { it.id == viewModel.selectedFont }?.displayName

@@ -210,9 +210,11 @@ fun TopBarActions(
                         )
                     }
                 }
+
+                val isReadOnly = viewModel?.readOnly == true
                 IconButton(onClick = {
                     editMenuExpanded = true
-                }) {
+                }, enabled = !isReadOnly) {
                     Icon(
                         imageVector = Icons.Filled.Edit,
                         contentDescription = null,
