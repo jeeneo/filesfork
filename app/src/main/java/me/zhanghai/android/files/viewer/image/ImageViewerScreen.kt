@@ -9,6 +9,7 @@ import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.net.Uri
+import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -56,6 +57,7 @@ import coil.request.ImageRequest
 import coil.size.Size
 import coil.transform.Transformation
 import java8.nio.file.Path
+import java8.nio.file.attribute.BasicFileAttributes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,8 +67,13 @@ import me.saket.telephoto.zoomable.coil.ZoomableAsyncImage
 import me.saket.telephoto.zoomable.rememberZoomableImageState
 import me.saket.telephoto.zoomable.rememberZoomableState
 import me.zhanghai.android.files.R
+import me.zhanghai.android.files.file.MimeType
+import me.zhanghai.android.files.file.asMimeType
 import me.zhanghai.android.files.file.fileProviderUri
+import me.zhanghai.android.files.file.isImage
+import me.zhanghai.android.files.provider.common.AndroidFileTypeDetector
 import me.zhanghai.android.files.provider.common.delete
+import me.zhanghai.android.files.provider.common.readAttributes
 import me.zhanghai.android.files.util.createSendImageIntent
 import me.zhanghai.android.files.util.extraPath
 import me.zhanghai.android.files.util.withChooser
@@ -268,13 +275,9 @@ private fun ImagePage(
         )
     )
     val imageState = rememberZoomableImageState(zoomableState)
-    val isImage by produceState(initialValue = true, path) {
-        val uri = path.fileProviderUri
-        val mimeType = context.contentResolver.getType(uri)
-        value = mimeType?.startsWith("image/") == true
-    }
     var decodeFailed by remember(path) { mutableStateOf(false) }
-    if (decodeFailed || !isImage) {
+    if (decodeFailed) {
+        Log.e("imageviewer", "$path could not be loaded")
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -282,7 +285,7 @@ private fun ImagePage(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = stringResource(R.string.image_viewer_decode_error, path.fileName),
+                text = stringResource(R.string.image_viewer_decode_error, path),
                 color = Color.White,
                 style = MaterialTheme.typography.bodyLarge,
             )
