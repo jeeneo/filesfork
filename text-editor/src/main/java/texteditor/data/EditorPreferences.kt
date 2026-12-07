@@ -8,6 +8,7 @@ import org.json.JSONArray
 import texteditor.data.encoding.EncodingCatalog
 import texteditor.data.encoding.LineEnding
 import texteditor.data.registry.FontRegistry
+import texteditor.data.registry.ThemeRegistry
 
 private val Context.editorPrefs: SharedPreferences
     get() = getSharedPreferences("text_editor_prefs", Context.MODE_PRIVATE)
@@ -32,7 +33,9 @@ internal object PrefKeys {
     const val SHOW_DOC_TABS = "show_document_tabs"
     const val PREVIEW_JAVASCRIPT = "preview_javascript"
     const val PREVIEW_REMOTE_CONTENT = "preview_remote_content"
-    const val DARK_THEME = "dark_theme"
+    const val THEME_ID = "theme_id"
+
+    const val LEGACY_DARK_THEME = "dark_theme"
 }
 
 internal object EditorDefaults {
@@ -54,7 +57,7 @@ internal object EditorDefaults {
     const val SHOW_DOC_TABS = false
     const val PREVIEW_JAVASCRIPT = false
     const val PREVIEW_REMOTE_CONTENT = false
-    const val DARK_THEME = true
+    const val THEME_ID = ThemeRegistry.DARK_THEME_ID
 }
 
 @Immutable
@@ -78,7 +81,7 @@ internal data class EditorPrefsSnapshot(
     val documentTabs: Boolean,
     val previewJavaScript: Boolean,
     val previewRemoteContent: Boolean,
-    val darkTheme: Boolean,
+    val themeId: String,
 )
 
 internal class EditorPreferences(private val context: Context) {
@@ -136,7 +139,10 @@ internal class EditorPreferences(private val context: Context) {
             previewRemoteContent = prefs.getBoolean(
                 PrefKeys.PREVIEW_REMOTE_CONTENT, EditorDefaults.PREVIEW_REMOTE_CONTENT
             ),
-            darkTheme = prefs.getBoolean(PrefKeys.DARK_THEME, EditorDefaults.DARK_THEME)
+            themeId = resolveThemeId(
+                stored = prefs.getString(PrefKeys.THEME_ID, null),
+                legacyDark = prefs.getBoolean(PrefKeys.LEGACY_DARK_THEME, true),
+            ),
         )
     }
 
@@ -161,9 +167,19 @@ internal class EditorPreferences(private val context: Context) {
             putBoolean(PrefKeys.SHOW_DOC_TABS, snapshot.documentTabs)
             putBoolean(PrefKeys.PREVIEW_JAVASCRIPT, snapshot.previewJavaScript)
             putBoolean(PrefKeys.PREVIEW_REMOTE_CONTENT, snapshot.previewRemoteContent)
-            putBoolean(PrefKeys.DARK_THEME, snapshot.darkTheme)
+            putString(PrefKeys.THEME_ID, snapshot.themeId)
         }
     }
+}
+
+private fun resolveThemeId(stored: String?, legacyDark: Boolean): String {
+    if (stored != null && ThemeRegistry.find(stored) != null) return stored
+    val available = ThemeRegistry.availableThemes
+    if (available.isEmpty()) {
+        return stored
+            ?: if (legacyDark) ThemeRegistry.DARK_THEME_ID else ThemeRegistry.LIGHT_THEME_ID
+    }
+    return available.firstOrNull { it.isDark == legacyDark }?.id ?: available.first().id
 }
 
 private fun parsePinnedPaths(raw: String?): List<String> {

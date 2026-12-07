@@ -54,6 +54,7 @@ import texteditor.data.encoding.bomLengthIn
 import texteditor.data.encoding.readerFor
 import texteditor.data.registry.FontRegistry
 import texteditor.data.registry.ThemeRegistry
+import texteditor.data.registry.themeColorsFor
 import texteditor.ui.dialogs.data.DialogController
 import texteditor.ui.dialogs.data.DialogRequest
 import texteditor.ui.screens.preview.PreviewDocument
@@ -219,12 +220,18 @@ class SoraEditorViewModel(
         private set
     var previewRemoteContent: Boolean by mutableStateOf(EditorDefaults.PREVIEW_REMOTE_CONTENT)
         private set
-    var darkTheme: Boolean by mutableStateOf(EditorDefaults.DARK_THEME)
+    var editorThemeId: String by mutableStateOf(EditorDefaults.THEME_ID)
         private set
 
-    /** The editor theme matching the light/dark appearance; each mode ships its own. */
-    val editorThemeId: String
-        get() = ThemeRegistry.idFor(darkTheme)
+    var themeOptions: List<ThemeRegistry.ThemeInfo> by mutableStateOf(emptyList())
+        private set
+    val darkTheme: Boolean
+        get() = ThemeRegistry.isDark(editorThemeId)
+    val editorThemeName: String
+        get() = ThemeRegistry.displayName(editorThemeId)
+    val themeColors: ThemeColors
+        get() = themeColorsFor(editorThemeId)
+
     var content: Content by mutableStateOf(Content())
         private set
 
@@ -458,6 +465,8 @@ class SoraEditorViewModel(
             if (!ThemeRegistry.isInitialized) {
                 withContext(Dispatchers.IO) { ThemeRegistry.initialize(getApplication()) }
             }
+            // Themes must be known before prefs load, so a stored theme id can be validated.
+            themeOptions = ThemeRegistry.availableThemes
             loadPrefs()
             refreshFontOptions()
         }
@@ -541,7 +550,7 @@ class SoraEditorViewModel(
         documentTabs = snapshot.documentTabs
         previewJavaScript = snapshot.previewJavaScript
         previewRemoteContent = snapshot.previewRemoteContent
-        darkTheme = snapshot.darkTheme
+        editorThemeId = snapshot.themeId
         prefsLoaded = true
         savePrefs()
     }
@@ -568,7 +577,7 @@ class SoraEditorViewModel(
                 documentTabs = documentTabs,
                 previewJavaScript = previewJavaScript,
                 previewRemoteContent = previewRemoteContent,
-                darkTheme = darkTheme,
+                themeId = editorThemeId,
             )
         )
     }
@@ -682,9 +691,9 @@ class SoraEditorViewModel(
         savePrefs()
     }
 
-    fun selectTheme(dark: Boolean) {
-        if (darkTheme == dark) return
-        darkTheme = dark
+    fun selectTheme(themeId: String) {
+        if (editorThemeId == themeId) return
+        editorThemeId = themeId
         savePrefs()
     }
 

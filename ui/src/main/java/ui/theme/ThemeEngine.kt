@@ -60,17 +60,9 @@ data class ThemeColors(
     val htmlPreviewBackground: Color,
 )
 
-interface AppColorTheme {
-    val id: String
-    val displayName: String
-    fun colors(mode: ThemeMode): ThemeColors
-}
-
-object DefaultTheme : AppColorTheme {
-    override val id: String = ThemeEngine.DEFAULT_THEME_ID
-    override val displayName: String = "Default"
-
-    override fun colors(mode: ThemeMode): ThemeColors = when (mode) {
+/** Chrome colors used when the document theme does not supply its own. */
+object DefaultTheme {
+    fun colors(mode: ThemeMode): ThemeColors = when (mode) {
         ThemeMode.DARK -> ThemeColors(
             colorScheme = DarkColorScheme,
             editorBackground = Color(0xFF2B2B2B),
@@ -120,11 +112,6 @@ object DefaultTheme : AppColorTheme {
 }
 
 object ThemeEngine {
-    const val DEFAULT_THEME_ID = "default"
-    val themes: List<AppColorTheme> = listOf(DefaultTheme)
-    fun byId(id: String?): AppColorTheme =
-        themes.firstOrNull { it.id == id } ?: DefaultTheme
-    fun colors(themeId: String?, mode: ThemeMode): ThemeColors = byId(themeId).colors(mode)
     val colors: ThemeColors
         @Composable
         @ReadOnlyComposable
@@ -135,13 +122,15 @@ internal val LocalThemeColors = staticCompositionLocalOf { DefaultTheme.colors(T
 
 @Composable
 fun AppTheme(
-    themeId: String = ThemeEngine.DEFAULT_THEME_ID,
     darkTheme: Boolean = true,
+    /** Colors of the document theme; the default light/dark pair is used without them. */
+    colors: ThemeColors? = null,
     content: @Composable () -> Unit,
 ) {
-    val colors = remember(themeId, darkTheme) {
-        ThemeEngine.colors(themeId, if (darkTheme) ThemeMode.DARK else ThemeMode.LIGHT)
+    val fallback = remember(darkTheme) {
+        DefaultTheme.colors(if (darkTheme) ThemeMode.DARK else ThemeMode.LIGHT)
     }
+    val theme = colors ?: fallback
     val activity = LocalActivity.current
     SideEffect {
         val style = if (darkTheme) {
@@ -158,7 +147,7 @@ fun AppTheme(
             statusBarStyle = style, navigationBarStyle = style
         )
     }
-    CompositionLocalProvider(LocalThemeColors provides colors) {
-        MaterialTheme(colorScheme = colors.colorScheme, content = content)
+    CompositionLocalProvider(LocalThemeColors provides theme) {
+        MaterialTheme(colorScheme = theme.colorScheme, content = content)
     }
 }

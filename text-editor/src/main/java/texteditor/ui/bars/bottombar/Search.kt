@@ -229,7 +229,7 @@ fun CustomSearchBar(
                                     Icon(Icons.Filled.MoreVert, contentDescription = "Options")
                                 }
                                 DropdownMenu(
-                                    containerColor = MaterialTheme.colorScheme.onSecondary,
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                     expanded = showOptionsMenu,
                                     onDismissRequest = { showOptionsMenu = false },
                                     properties = PopupProperties(

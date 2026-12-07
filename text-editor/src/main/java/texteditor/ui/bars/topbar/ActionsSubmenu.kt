@@ -37,7 +37,7 @@ fun ActionsSubmenu(
 
     DropdownMenu(
         expanded = expanded,
-        containerColor = MaterialTheme.colorScheme.onSecondary,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         properties = PopupProperties(
             focusable = false
         ),

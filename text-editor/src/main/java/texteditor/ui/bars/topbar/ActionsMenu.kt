@@ -181,7 +181,7 @@ fun ActionsMenu(
         IconButton(onClick = { actionsMenuExpanded = true }) {
             Icon(Icons.Filled.MoreVert, contentDescription = "More")
             DropdownMenu(
-                containerColor = MaterialTheme.colorScheme.onSecondary,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 expanded = actionsMenuExpanded,
                 onDismissRequest = { actionsMenuExpanded = false },
                 properties = PopupProperties(

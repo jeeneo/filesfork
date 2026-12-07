@@ -103,9 +103,7 @@ fun EditorSettingsScreen(
                         label = "Theme",
                         description = "Change themes",
                         onClick = { viewModel.openThemeDialog() },
-                        trailing = {
-                            ValueWithChevron(if (viewModel.darkTheme) "Dark" else "Light")
-                        },
+                        trailing = { ValueWithChevron(viewModel.editorThemeName) },
                     )
                     SettingsRow(
                         label = "Font",
