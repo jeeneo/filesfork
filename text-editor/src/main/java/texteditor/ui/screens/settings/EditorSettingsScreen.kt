@@ -40,10 +40,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import texteditor.SoraEditorViewModel
-import texteditor.data.PRELOAD_BG_DARK
 import texteditor.data.registry.FontRegistry
-import texteditor.data.registry.ThemeRegistry
 import ui.SimpleShadow
+import ui.theme.ThemeEngine
 import java.io.File
 
 @Composable
@@ -53,9 +52,6 @@ fun EditorSettingsScreen(
 ) {
     BackHandler(onBack = onNavigateUp)
     val context = LocalContext.current
-    val themeDisplayName =
-        ThemeRegistry.availableThemes.find { it.id == viewModel.selectedTheme }?.displayName
-            ?: viewModel.selectedTheme
     val fontDisplayName =
         viewModel.fontOptions.find { it.id == viewModel.selectedFont }?.displayName
             ?: viewModel.systemFontOptions.find { it.id == viewModel.selectedFont }?.displayName
@@ -64,7 +60,7 @@ fun EditorSettingsScreen(
         FontFamily(FontRegistry.loadTypeface(context, viewModel.selectedFont))
     }
     Surface(
-        modifier = Modifier.fillMaxSize(), color = Color(PRELOAD_BG_DARK),
+        modifier = Modifier.fillMaxSize(), color = ThemeEngine.colors.editorBackground,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -107,10 +103,11 @@ fun EditorSettingsScreen(
                     SectionHeader("Appearance")
                     SettingsRow(
                         label = "Theme",
-                        description = "Coming soon",
-                        enabled = false,
+                        description = "Change themes",
                         onClick = { viewModel.openThemeDialog() },
-                        trailing = { ValueWithChevron(themeDisplayName) },
+                        trailing = {
+                            ValueWithChevron(if (viewModel.darkTheme) "Dark" else "Light")
+                        },
                     )
                     SettingsRow(
                         label = "Font",

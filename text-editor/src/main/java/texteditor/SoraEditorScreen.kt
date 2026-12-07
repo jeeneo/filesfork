@@ -69,7 +69,7 @@ import texteditor.editor.EditorEffects
 import texteditor.editor.EditorSettings
 import texteditor.editor.createCodeEditor
 import texteditor.editor.linesToScan
-import texteditor.ui.bars.bottombar.BarColor
+import ui.theme.ThemeEngine
 import texteditor.ui.bars.bottombar.CustomSearchBar
 import texteditor.ui.bars.bottombar.SymbolInputBar
 import texteditor.ui.bars.topbar.TopBarActions
@@ -250,7 +250,7 @@ fun TextEditorScreen(
         viewModel.languageOverride,
         detectedScope,
         highlightActive,
-        viewModel.selectedTheme,
+        viewModel.editorThemeId,
     ) {
         if (highlightActive) {
             EditorLanguages.languageForScope(viewModel.languageOverride ?: detectedScope)
@@ -258,8 +258,9 @@ fun TextEditorScreen(
             null
         }
     }
+    val colors = ThemeEngine.colors
     val settings = remember(
-        viewModel.selectedTheme,
+        viewModel.editorThemeId,
         viewModel.wordWrap,
         viewModel.lineNumbers,
         viewModel.miniMap,
@@ -270,7 +271,7 @@ fun TextEditorScreen(
         viewModel.textSizePx,
     ) {
         EditorSettings(
-            theme = viewModel.selectedTheme,
+            theme = viewModel.editorThemeId,
             wordWrap = viewModel.wordWrap,
             lineNumbers = viewModel.lineNumbers,
             miniMap = viewModel.miniMap,
@@ -287,6 +288,7 @@ fun TextEditorScreen(
         editorDocumentId = editorReadyId,
         settings = settings,
         typeface = typefaceToLoad,
+        colors = colors,
         activeLanguage = activeLanguage,
         onReloaded = ::refreshUndoRedo,
     )
@@ -587,6 +589,7 @@ fun TextEditorScreen(
                                                     context = ctx,
                                                     settings = settings,
                                                     typeface = typefaceToLoad,
+                                                    colors = colors,
                                                     language = activeLanguage,
                                                     initialText = viewModel.content,
                                                     onFirstLayout = viewModel::onEditorLaidOut,
@@ -631,7 +634,7 @@ fun TextEditorScreen(
                     val bottomInsets = bottomBarInsets()
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        color = BarColor,
+                        color = ThemeEngine.colors.barContainer,
                         tonalElevation = 2.dp,
                     ) {
                         Column(

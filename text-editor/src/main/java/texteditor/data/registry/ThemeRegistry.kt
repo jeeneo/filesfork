@@ -11,8 +11,13 @@ import io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry as TextMateT
 
 object ThemeRegistry {
     private const val TAG = "ThemeManager"
-    private const val THEME_ID = "default"
-    private const val THEME_PATH = "themes/default.json"
+    const val DARK_THEME_ID = "default"
+    const val LIGHT_THEME_ID = "light"
+
+    private val THEME_FILES = listOf(
+        DARK_THEME_ID to "themes/default.json",
+        LIGHT_THEME_ID to "themes/light.json",
+    )
 
     data class ThemeInfo(
         val id: String,
@@ -35,43 +40,40 @@ object ThemeRegistry {
             if (initialized) return
             EditorAssets.ensure(context)
 
-            try {
-                val jsonText =
-                    context.assets
-                        .open(THEME_PATH)
-                        .bufferedReader()
-                        .use { it.readText() }
-                val json = JSONObject(jsonText)
-                val dark = isDarkTheme(json)
-                val model =
-                    ThemeModel(
-                        IThemeSource.fromInputStream(
-                            context.assets.open(THEME_PATH),
-                            THEME_PATH,
-                            null,
-                        ),
-                        THEME_ID,
-                    ).apply {
-                        isDark = dark
-                    }
-                TextMateThemeRegistry.getInstance().loadTheme(model, true)
-                availableThemes =
-                    listOf(
-                        ThemeInfo(
-                            id = THEME_ID,
-                            displayName = json.optString("name").ifBlank { THEME_ID },
-                            isDark = dark,
-                        ),
+            val loaded = mutableListOf<ThemeInfo>()
+            THEME_FILES.forEach { (id, path) ->
+                try {
+                    val json = JSONObject(
+                        context.assets.open(path).bufferedReader().use { it.readText() }
                     )
-                Log.d(TAG, "Loaded $THEME_ID name=${json.optString("name")} dark=$dark")
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to load theme $THEME_ID", e)
+                    val dark = isDarkTheme(json)
+                    val model =
+                        ThemeModel(
+                            IThemeSource.fromInputStream(context.assets.open(path), path, null),
+                            id,
+                        ).apply {
+                            isDark = dark
+                        }
+                    TextMateThemeRegistry.getInstance().loadTheme(model, loaded.isEmpty())
+                    loaded += ThemeInfo(
+                        id = id,
+                        displayName = json.optString("name").ifBlank { id },
+                        isDark = dark,
+                    )
+                    Log.d(TAG, "Loaded $id name=${json.optString("name")} dark=$dark")
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to load theme $path", e)
+                }
             }
+            availableThemes = loaded
             initialized = true
         }
     }
 
     fun setTheme(id: String): Boolean = TextMateThemeRegistry.getInstance().setTheme(id)
+
+    /** The editor theme that goes with [darkTheme]; light and dark each ship their own. */
+    fun idFor(darkTheme: Boolean): String = if (darkTheme) DARK_THEME_ID else LIGHT_THEME_ID
 
     private fun isDarkTheme(theme: JSONObject): Boolean {
         when (theme.optString("type").lowercase()) {

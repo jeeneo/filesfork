@@ -16,23 +16,22 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import texteditor.data.registry.ThemeRegistry as EditorThemeRegistry
+
+private val MODES = listOf(false, true)
 
 @Composable
 fun ThemeChoiceDialog(
-    selected: String,
-    onThemeSelected: (String) -> Unit,
+    darkTheme: Boolean,
+    onModeSelected: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val themes = EditorThemeRegistry.availableThemes
     SingleChoiceDialog(
         title = "Theme",
-        options = themes,
-        selected = themes.find { it.id == selected } ?: themes.firstOrNull(),
-        label = { it?.displayName ?: "" },
-        onSelect = { onThemeSelected(it?.id ?: "") },
+        options = MODES,
+        selected = darkTheme,
+        label = { if (it) "Dark" else "Light" },
+        onSelect = onModeSelected,
         onDismiss = onDismiss,
     )
 }
@@ -67,8 +66,6 @@ private fun <T> SingleChoiceDialog(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = label(option),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
                     }

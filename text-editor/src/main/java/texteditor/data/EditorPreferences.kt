@@ -8,7 +8,6 @@ import org.json.JSONArray
 import texteditor.data.encoding.EncodingCatalog
 import texteditor.data.encoding.LineEnding
 import texteditor.data.registry.FontRegistry
-import texteditor.data.registry.ThemeRegistry
 
 private val Context.editorPrefs: SharedPreferences
     get() = getSharedPreferences("text_editor_prefs", Context.MODE_PRIVATE)
@@ -20,7 +19,6 @@ internal object PrefKeys {
     const val MINIMAP_BLOCKS = "minimap_blocks"
     const val SYMBOL_BAR = "symbol_bar"
     const val LINE_NUMBERS = "line_numbers"
-    const val SELECTED_THEME = "selected_theme"
     const val TEXT_SIZE_PX = "text_size_px"
     const val SELECTED_FONT = "selected_font"
     const val INVISIBLE_CHARS = "invisible_chars"
@@ -34,6 +32,7 @@ internal object PrefKeys {
     const val SHOW_DOC_TABS = "show_document_tabs"
     const val PREVIEW_JAVASCRIPT = "preview_javascript"
     const val PREVIEW_REMOTE_CONTENT = "preview_remote_content"
+    const val DARK_THEME = "dark_theme"
 }
 
 internal object EditorDefaults {
@@ -50,12 +49,12 @@ internal object EditorDefaults {
     const val DEFAULT_ENCODING = "utf8"
     const val DEFAULT_LINE_ENDING = "LF"
     const val DETECT_ENCODING = true
-    const val SELECTED_THEME = "default"
     const val SELECTED_FONT = "fonts/CascadiaCode-Regular.ttf"
     const val AUTO_FOCUS = true
     const val SHOW_DOC_TABS = false
     const val PREVIEW_JAVASCRIPT = false
     const val PREVIEW_REMOTE_CONTENT = false
+    const val DARK_THEME = true
 }
 
 @Immutable
@@ -74,12 +73,12 @@ internal data class EditorPrefsSnapshot(
     val defaultLineEnding: LineEnding,
     val detectEncoding: Boolean,
     val pinnedPaths: List<String>,
-    val selectedTheme: String,
     val selectedFont: String,
     val autoFocus: Boolean,
     val documentTabs: Boolean,
     val previewJavaScript: Boolean,
     val previewRemoteContent: Boolean,
+    val darkTheme: Boolean,
 )
 
 internal class EditorPreferences(private val context: Context) {
@@ -123,11 +122,6 @@ internal class EditorPreferences(private val context: Context) {
                 PrefKeys.DETECT_ENCODING, EditorDefaults.DETECT_ENCODING
             ),
             pinnedPaths = parsePinnedPaths(prefs.getString(PrefKeys.PINNED_FILES, null)),
-            selectedTheme = resolveSelectedId(
-                stored = prefs.getString(PrefKeys.SELECTED_THEME, null) ?: "",
-                availableIds = ThemeRegistry.availableThemes.map { it.id },
-                defaultName = EditorDefaults.SELECTED_THEME,
-            ),
             selectedFont = resolveSelectedId(
                 stored = prefs.getString(PrefKeys.SELECTED_FONT, null) ?: "",
                 availableIds = FontRegistry.availableFonts(context, includeSystemFonts = true)
@@ -141,7 +135,8 @@ internal class EditorPreferences(private val context: Context) {
             ),
             previewRemoteContent = prefs.getBoolean(
                 PrefKeys.PREVIEW_REMOTE_CONTENT, EditorDefaults.PREVIEW_REMOTE_CONTENT
-            )
+            ),
+            darkTheme = prefs.getBoolean(PrefKeys.DARK_THEME, EditorDefaults.DARK_THEME)
         )
     }
 
@@ -150,7 +145,6 @@ internal class EditorPreferences(private val context: Context) {
             putFloat(PrefKeys.TEXT_SIZE_PX, snapshot.textSizePx)
             putBoolean(PrefKeys.WORD_WRAP, snapshot.wordWrap)
             putBoolean(PrefKeys.SYNTAX_HIGHLIGHT, snapshot.syntaxHighlight)
-            putString(PrefKeys.SELECTED_THEME, snapshot.selectedTheme)
             putBoolean(PrefKeys.MINIMAP_SHOWN, snapshot.miniMap)
             putBoolean(PrefKeys.MINIMAP_BLOCKS, snapshot.miniMapBlocks)
             putBoolean(PrefKeys.SYMBOL_BAR, snapshot.symbolBar)
@@ -167,6 +161,7 @@ internal class EditorPreferences(private val context: Context) {
             putBoolean(PrefKeys.SHOW_DOC_TABS, snapshot.documentTabs)
             putBoolean(PrefKeys.PREVIEW_JAVASCRIPT, snapshot.previewJavaScript)
             putBoolean(PrefKeys.PREVIEW_REMOTE_CONTENT, snapshot.previewRemoteContent)
+            putBoolean(PrefKeys.DARK_THEME, snapshot.darkTheme)
         }
     }
 }

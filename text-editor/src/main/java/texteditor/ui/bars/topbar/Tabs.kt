@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import texteditor.OpenDocument
 import texteditor.fileNameOf
-import texteditor.ui.bars.bottombar.BarColor
+import ui.theme.ThemeEngine
 
 private val TabFlare = 6.dp
 
@@ -64,7 +64,7 @@ fun DocumentTabs(
         state = listState,
         modifier = Modifier
             .fillMaxWidth()
-            .background(BarColor)
+            .background(ThemeEngine.colors.barContainer)
             .padding(top = 4.dp),
         contentPadding = PaddingValues(horizontal = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(-TabFlare),

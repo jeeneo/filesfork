@@ -14,7 +14,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.graphics.drawable.toDrawable
+import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -60,6 +60,7 @@ import texteditor.ui.screens.preview.PreviewDocument
 import texteditor.ui.screens.preview.PreviewKind
 import texteditor.ui.screens.preview.PreviewReaders
 import texteditor.ui.screens.preview.PreviewState
+import ui.theme.ThemeColors
 import java.io.BufferedInputStream
 import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
@@ -191,8 +192,6 @@ class SoraEditorViewModel(
         private set
     var lineNumbers: Boolean by mutableStateOf(EditorDefaults.LINE_NUMBERS)
         private set
-    var selectedTheme: String by mutableStateOf(EditorDefaults.SELECTED_THEME)
-        private set
     var selectedFont: String by mutableStateOf(EditorDefaults.SELECTED_FONT)
         private set
     var prefsLoaded: Boolean by mutableStateOf(false)
@@ -220,6 +219,12 @@ class SoraEditorViewModel(
         private set
     var previewRemoteContent: Boolean by mutableStateOf(EditorDefaults.PREVIEW_REMOTE_CONTENT)
         private set
+    var darkTheme: Boolean by mutableStateOf(EditorDefaults.DARK_THEME)
+        private set
+
+    /** The editor theme matching the light/dark appearance; each mode ships its own. */
+    val editorThemeId: String
+        get() = ThemeRegistry.idFor(darkTheme)
     var content: Content by mutableStateOf(Content())
         private set
 
@@ -531,12 +536,12 @@ class SoraEditorViewModel(
         defaultLineEnding = snapshot.defaultLineEnding
         detectEncoding = snapshot.detectEncoding
         pinnedPaths = snapshot.pinnedPaths
-        selectedTheme = snapshot.selectedTheme
         selectedFont = snapshot.selectedFont
         autoFocus = snapshot.autoFocus
         documentTabs = snapshot.documentTabs
         previewJavaScript = snapshot.previewJavaScript
         previewRemoteContent = snapshot.previewRemoteContent
+        darkTheme = snapshot.darkTheme
         prefsLoaded = true
         savePrefs()
     }
@@ -558,12 +563,12 @@ class SoraEditorViewModel(
                 defaultLineEnding = defaultLineEnding,
                 detectEncoding = detectEncoding,
                 pinnedPaths = pinnedPaths,
-                selectedTheme = selectedTheme,
                 selectedFont = selectedFont,
                 autoFocus = autoFocus,
                 documentTabs = documentTabs,
                 previewJavaScript = previewJavaScript,
-                previewRemoteContent = previewRemoteContent
+                previewRemoteContent = previewRemoteContent,
+                darkTheme = darkTheme,
             )
         )
     }
@@ -605,11 +610,6 @@ class SoraEditorViewModel(
         syntaxHighlight = !syntaxHighlight
         savePrefs()
         if (syntaxHighlight) grammarsLoaded()
-    }
-
-    fun setTheme(theme: String) {
-        selectedTheme = theme
-        savePrefs()
     }
 
     fun saveTextSize(px: Float) {
@@ -679,6 +679,12 @@ class SoraEditorViewModel(
 
     fun togglePreviewRemoteContent() {
         previewRemoteContent = !previewRemoteContent
+        savePrefs()
+    }
+
+    fun selectTheme(dark: Boolean) {
+        if (darkTheme == dark) return
+        darkTheme = dark
         savePrefs()
     }
 
@@ -1029,8 +1035,8 @@ class SoraEditorViewModel(
     }
 }
 
-fun deriveScrollbarDrawables(): Pair<ColorDrawable, ColorDrawable> {
-    val trackDrawable = 0x29FFFFFF.toDrawable()
-    val thumbDrawable = 0x80FFFFFF.toInt().toDrawable()
-    return Pair(trackDrawable, thumbDrawable)
-}
+fun deriveScrollbarDrawables(colors: ThemeColors): Pair<ColorDrawable, ColorDrawable> =
+    Pair(
+        ColorDrawable(colors.scrollbarTrack.toArgb()),
+        ColorDrawable(colors.scrollbarThumb.toArgb()),
+    )

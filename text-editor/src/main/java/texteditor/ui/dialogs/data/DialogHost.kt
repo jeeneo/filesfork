@@ -32,8 +32,8 @@ fun DialogHost(
     val context = LocalContext.current
     when (request) {
         is DialogRequest.Theme -> ThemeChoiceDialog(
-            selected = viewModel.selectedTheme,
-            onThemeSelected = viewModel::setTheme,
+            darkTheme = viewModel.darkTheme,
+            onModeSelected = viewModel::selectTheme,
             onDismiss = controller::dismissTop,
         )
 

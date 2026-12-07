@@ -19,6 +19,7 @@ import io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry as TextMateT
 object EditorLanguages {
     private const val TAG = "EditorLanguages"
     private const val GRAMMAR_DIR = "textmate/grammars"
+    private const val LANGUAGE_CONFIGURATION = "textmate/language-configuration.json"
     const val PLAIN_TEXT = ""
     private const val SCAN_LIMIT = 1_000_000
     private val fences = Pattern.compile(
@@ -121,6 +122,7 @@ object EditorLanguages {
                     language(definition.name) {
                         grammar = definition.file
                         scopeName = definition.scope
+                        languageConfiguration = LANGUAGE_CONFIGURATION
                     }
                 }.build(),
             )

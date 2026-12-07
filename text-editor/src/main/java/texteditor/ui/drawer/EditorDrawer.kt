@@ -47,7 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import texteditor.OpenDocument
-import texteditor.data.PRELOAD_BG_DARK
+import ui.theme.ThemeEngine
 import texteditor.fileNameOf
 import texteditor.parentOf
 import ui.SimpleShadow
@@ -212,7 +212,7 @@ fun EditorDrawerSheet(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(PRELOAD_BG_DARK))
+                    .background(ThemeEngine.colors.editorBackground)
             ) {
                 LazyColumn(modifier = Modifier.weight(1f)) {
                     if (pinnedPaths.isEmpty() && openUnpinned.isEmpty()) {

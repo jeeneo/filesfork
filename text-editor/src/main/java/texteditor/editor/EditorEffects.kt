@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import texteditor.LoadState
 import texteditor.SoraEditorViewModel
+import ui.theme.ThemeColors
 
 @Composable
 internal fun EditorEffects(
@@ -19,11 +20,12 @@ internal fun EditorEffects(
     editorDocumentId: Long,
     settings: EditorSettings,
     typeface: Typeface,
+    colors: ThemeColors,
     activeLanguage: TextMateLanguage?,
     onReloaded: () -> Unit,
 ) {
-    LaunchedEffect(editorRef, settings.theme) {
-        editorRef?.let { applyTheme(it, settings.theme) }
+    LaunchedEffect(editorRef, settings.theme, colors) {
+        editorRef?.let { applyTheme(it, settings.theme, colors) }
     }
     LaunchedEffect(editorRef, settings, typeface) {
         editorRef?.applySettings(settings, typeface)

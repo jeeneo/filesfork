@@ -5,7 +5,7 @@ import android.content.Context
 import android.graphics.Typeface
 import android.view.ViewGroup
 import androidx.compose.runtime.Immutable
-import androidx.core.graphics.toColorInt
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import io.github.rosemoe.sora.event.ContentChangeEvent
@@ -27,11 +27,11 @@ import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
 import texteditor.buildColorScheme
 import texteditor.data.registry.ThemeRegistry
 import texteditor.deriveScrollbarDrawables
+import ui.theme.ThemeColors
 
 private const val EMBEDDED_SCAN_LINES = 40
 private const val EMBEDDED_SCAN_CHARS = 200_000
 private const val BOTTOM_SCROLL_EXTRA_DP = 94f
-private val CURRENT_LINE_TINT = "#323232".toColorInt()
 
 @Immutable
 internal data class EditorSettings(
@@ -77,13 +77,14 @@ internal fun createCodeEditor(
     context: Context,
     settings: EditorSettings,
     typeface: Typeface,
+    colors: ThemeColors,
     language: TextMateLanguage?,
     initialText: Content,
     onFirstLayout: () -> Unit,
     onContentChange: (CodeEditor, ContentChangeEvent) -> Unit,
 ): CodeEditor {
     val editor = CodeEditor(context)
-    applyTheme(editor, settings.theme)
+    applyTheme(editor, settings.theme, colors)
     editor.applySettings(settings, typeface)
     editor.setText(initialText)
     editor.setEditorLanguage(language)
@@ -117,25 +118,32 @@ internal fun createCodeEditor(
 internal fun applyTheme(
     editor: CodeEditor,
     themeName: String,
+    colors: ThemeColors,
 ) {
     ThemeRegistry.setTheme(themeName)
     val scheme = editor.colorScheme as? TextMateColorScheme ?: buildColorScheme().also {
         editor.colorScheme = it
     }
-    scheme.setColor(EditorColorScheme.SELECTION_HANDLE, "#e3e3e3".toColorInt())
-    scheme.setColor(EditorColorScheme.MATCHED_TEXT_BACKGROUND, "#33e3e3e3".toColorInt())
-    scheme.setColor(EditorColorScheme.SELECTED_TEXT_BACKGROUND, "#33e3e3e3".toColorInt())
-    scheme.setColor(EditorColorScheme.SELECTION_INSERT, "#33e3e3e3".toColorInt())
-    scheme.setColor(EditorColorScheme.LINE_NUMBER_BACKGROUND, "#36383a".toColorInt())
-    scheme.setColor(EditorColorScheme.NON_PRINTABLE_CHAR, "#545454".toColorInt())
-    scheme.setColor(EditorColorScheme.LINE_NUMBER, "#919191".toColorInt())
-    scheme.setColor(EditorColorScheme.LINE_NUMBER_CURRENT, "#919191".toColorInt())
-    scheme.setColor(EditorColorScheme.LINE_DIVIDER, "#4a4a4a".toColorInt())
+    scheme.setColor(EditorColorScheme.SELECTION_HANDLE, colors.selectionHandle.toArgb())
+    scheme.setColor(EditorColorScheme.MATCHED_TEXT_BACKGROUND, colors.matchedTextBackground.toArgb())
+    scheme.setColor(EditorColorScheme.SELECTED_TEXT_BACKGROUND, colors.selection.toArgb())
+    scheme.setColor(EditorColorScheme.SELECTION_INSERT, colors.selection.toArgb())
+    scheme.setColor(EditorColorScheme.LINE_NUMBER_BACKGROUND, colors.lineNumberBackground.toArgb())
+    scheme.setColor(EditorColorScheme.NON_PRINTABLE_CHAR, colors.nonPrintableChar.toArgb())
+    scheme.setColor(EditorColorScheme.LINE_NUMBER, colors.lineNumber.toArgb())
+    scheme.setColor(EditorColorScheme.LINE_NUMBER_CURRENT, colors.lineNumber.toArgb())
+    scheme.setColor(EditorColorScheme.LINE_DIVIDER, colors.lineDivider.toArgb())
+    scheme.setColor(EditorColorScheme.CURRENT_LINE, colors.currentLine.toArgb())
+    scheme.setColor(EditorColorScheme.HIGHLIGHTED_DELIMITERS_BACKGROUND, colors.bracketHighlight.toArgb())
+    scheme.setColor(EditorColorScheme.HIGHLIGHTED_DELIMITERS_UNDERLINE, 0)
+    scheme.setColor(EditorColorScheme.HIGHLIGHTED_DELIMITERS_BORDER, 0)
+    scheme.setColor(EditorColorScheme.BLOCK_LINE, colors.indentGuide.toArgb())
+    scheme.setColor(EditorColorScheme.BLOCK_LINE_CURRENT, colors.indentGuideCurrent.toArgb())
     editor.isHighlightCurrentLine = false
     val dp = editor.dpUnit
     editor.setLineNumberMarginLeft(8f * dp)
     editor.setDividerMargin(8f * dp, 4f * dp)
-    val (track, thumb) = deriveScrollbarDrawables()
+    val (track, thumb) = deriveScrollbarDrawables(colors)
     editor.renderer.verticalScrollbarTrackDrawable = track
     editor.renderer.verticalScrollbarThumbDrawable = thumb
     editor.renderer.horizontalScrollbarTrackDrawable = track
@@ -186,7 +194,8 @@ private fun installCurrentLineHighlight(editor: CodeEditor) {
     editor.registerExtraStylesProvider { line, styles ->
         val caret = editor.cursor
         if (!caret.isSelected && line == caret.leftLine) {
-            styles.add(LineBackground(line, ConstColor(CURRENT_LINE_TINT)))
+            val tint = editor.colorScheme.getColor(EditorColorScheme.CURRENT_LINE)
+            styles.add(LineBackground(line, ConstColor(tint)))
         }
     }
 }

@@ -47,6 +47,7 @@ import io.github.rosemoe.sora.widget.CodeEditor
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import texteditor.SYMBOLS
+import ui.theme.ThemeEngine
 
 private const val ReferenceWidthDp = 411f
 private const val ReferenceHeightDp = 905f
@@ -56,8 +57,6 @@ private val BaseExpandedBarHeight = 142.dp
 private val BaseSymbolWidth = 50.dp
 private val BaseSymbolHeight = 35.dp
 private val BaseTabStripHeight = 32.dp
-
-val BarColor = Color(0xFF2A2A2A)
 
 @Immutable
 private class BarMetrics(widthFactor: Float, heightFactor: Float) {
@@ -129,7 +128,7 @@ fun SymbolInputBar(
     Surface(
         modifier = modifier.fillMaxWidth(),
         tonalElevation = 2.dp,
-        color = BarColor,
+        color = ThemeEngine.colors.barContainer,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             HorizontalDivider(thickness = 0.4.dp)

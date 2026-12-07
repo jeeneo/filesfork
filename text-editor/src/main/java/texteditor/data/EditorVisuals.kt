@@ -23,15 +23,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.toColorInt
-
-val PRELOAD_BG_DARK = "#2B2B2B".toColorInt() // change when themed light
+import ui.theme.ThemeEngine
 
 @Composable
 internal fun PreloadSurface() {
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = Color(PRELOAD_BG_DARK),
+        color = ThemeEngine.colors.editorBackground,
         content = {},
     )
 }
@@ -39,7 +37,7 @@ internal fun PreloadSurface() {
 @Composable
 internal fun EmptyEditor(modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier.background(Color(PRELOAD_BG_DARK)),
+        modifier = modifier.background(ThemeEngine.colors.editorBackground),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

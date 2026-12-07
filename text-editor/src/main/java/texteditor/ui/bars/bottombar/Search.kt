@@ -49,7 +49,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextRange
@@ -62,6 +61,7 @@ import io.github.rosemoe.sora.widget.CodeEditor
 import io.github.rosemoe.sora.widget.EditorSearcher
 import texteditor.R
 import ui.theme.AppTheme
+import ui.theme.ThemeEngine
 import java.util.regex.Pattern
 import java.util.regex.PatternSyntaxException
 
@@ -155,7 +155,7 @@ fun CustomSearchBar(
         label = "chevron",
     )
 
-    Surface(tonalElevation = 3.dp, color = BarColor) {
+    Surface(tonalElevation = 3.dp, color = ThemeEngine.colors.barContainer) {
         Column(modifier = Modifier.fillMaxWidth()) {
             HorizontalDivider(thickness = 0.4.dp)
             Text(
@@ -220,8 +220,8 @@ fun CustomSearchBar(
                             if (searchQuery.isNotEmpty()) editor?.searcher?.gotoNext()
                         }),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color(0xFF888888),
-                            unfocusedBorderColor = Color(0xFF525252),
+                            focusedBorderColor = ThemeEngine.colors.fieldBorderFocused,
+                            unfocusedBorderColor = ThemeEngine.colors.fieldBorderUnfocused,
                         ),
                         trailingIcon = {
                             Box {
@@ -294,8 +294,8 @@ fun CustomSearchBar(
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF888888),
-                                unfocusedBorderColor = Color(0xFF525252),
+                                focusedBorderColor = ThemeEngine.colors.fieldBorderFocused,
+                                unfocusedBorderColor = ThemeEngine.colors.fieldBorderUnfocused,
                             ),
                         )
                     }

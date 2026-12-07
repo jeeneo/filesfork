@@ -25,7 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,9 +34,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import texteditor.TextEditorHost
-import texteditor.data.PRELOAD_BG_DARK
 import texteditor.data.registry.FontRegistry
 import ui.SimpleShadow
+import ui.theme.ThemeEngine
 
 data class PreviewState(
     val document: PreviewDocument,
@@ -54,6 +54,7 @@ fun PreviewScreen(
     onNavigateUp: () -> Unit,
 ) {
     val context = LocalContext.current
+    val colors = ThemeEngine.colors
     val isMarkdown = state.document is PreviewDocument.Markdown
     val monoFontCss by produceState<String?>(initialValue = null, state.monoFontId, isMarkdown) {
         if (!isMarkdown) {
@@ -71,7 +72,7 @@ fun PreviewScreen(
     }
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = if (isMarkdown) Color(PRELOAD_BG_DARK) else Color.White,
+        color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -107,7 +108,14 @@ fun PreviewScreen(
                 monoFontCss?.let { css ->
                     AndroidView(
                         factory = { context ->
-                            createPreviewWebView(context, host, state, css)
+                            createPreviewWebView(
+                                context = context,
+                                host = host,
+                                state = state,
+                                monoFontCss = css,
+                                markdownBackground = colors.markdownPreviewBackground.toArgb(),
+                                htmlBackground = colors.htmlPreviewBackground.toArgb(),
+                            )
                         },
                         modifier = Modifier
                             .fillMaxSize()
@@ -130,12 +138,14 @@ private fun createPreviewWebView(
     host: TextEditorHost,
     state: PreviewState,
     monoFontCss: String,
+    markdownBackground: Int,
+    htmlBackground: Int,
 ): WebView {
     val webView = WebView(context)
     webView.settings.allowContentAccess = false
     when (val document = state.document) {
         is PreviewDocument.Markdown -> {
-            webView.setBackgroundColor(PREVIEW_BACKGROUND)
+            webView.setBackgroundColor(markdownBackground)
             webView.settings.javaScriptEnabled = true
             webView.settings.allowFileAccess = true
             webView.webViewClient = PreviewClient(
@@ -149,7 +159,7 @@ private fun createPreviewWebView(
         }
 
         is PreviewDocument.Html -> {
-            webView.setBackgroundColor(HTML_BACKGROUND)
+            webView.setBackgroundColor(htmlBackground)
             webView.settings.javaScriptEnabled = state.javaScriptEnabled
             webView.settings.allowFileAccess = false
             webView.settings.useWideViewPort = true
@@ -209,9 +219,5 @@ private fun jsString(value: String?): String =
 
 private const val VIEWER_URL = "file:///android_asset/viewer/index.html"
 private const val COMPAT_VIEWER_URL = "file:///android_asset/viewer/compat/index.html"
-private const val PREVIEW_BACKGROUND = 0xFF1E1E1E.toInt()
-
-/** A document without its own background should look like it does in a browser, not like us. */
-private const val HTML_BACKGROUND = 0xFFFFFFFF.toInt()
 private const val COMPAT_BELOW_MAJOR = 66
 private val CHROME_VERSION = Regex("""Chrome/(\d+)""")
