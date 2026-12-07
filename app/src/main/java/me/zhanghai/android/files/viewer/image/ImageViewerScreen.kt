@@ -57,7 +57,6 @@ import coil.request.ImageRequest
 import coil.size.Size
 import coil.transform.Transformation
 import java8.nio.file.Path
-import java8.nio.file.attribute.BasicFileAttributes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -67,13 +66,8 @@ import me.saket.telephoto.zoomable.coil.ZoomableAsyncImage
 import me.saket.telephoto.zoomable.rememberZoomableImageState
 import me.saket.telephoto.zoomable.rememberZoomableState
 import me.zhanghai.android.files.R
-import me.zhanghai.android.files.file.MimeType
-import me.zhanghai.android.files.file.asMimeType
 import me.zhanghai.android.files.file.fileProviderUri
-import me.zhanghai.android.files.file.isImage
-import me.zhanghai.android.files.provider.common.AndroidFileTypeDetector
 import me.zhanghai.android.files.provider.common.delete
-import me.zhanghai.android.files.provider.common.readAttributes
 import me.zhanghai.android.files.util.createSendImageIntent
 import me.zhanghai.android.files.util.extraPath
 import me.zhanghai.android.files.util.withChooser
