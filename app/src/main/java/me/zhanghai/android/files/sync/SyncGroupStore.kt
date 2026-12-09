@@ -123,13 +123,13 @@ class SyncGroupStore(private val preferences: SharedPreferences) {
 
 private fun List<SyncGroup>.toEntries(): Map<String, Any> {
     val count = size
-    return buildMap<String, Any> {
+    return buildMap {
         put(KEY_GROUP_COUNT, count)
         forEachIndexed { index, group -> putAll(group.toEntries(index)) }
     }
 }
 
-private fun SyncGroup.toEntries(index: Int): Map<String, Any> = buildMap<String, Any> {
+private fun SyncGroup.toEntries(index: Int): Map<String, Any> = buildMap {
     put(groupKey(index, KEY_ID), id)
     displayName?.let { put(groupKey(index, KEY_DISPLAY_NAME), it) }
     targetDirectory?.let { put(groupKey(index, KEY_TARGET), it.toUri().toString()) }

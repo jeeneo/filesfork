@@ -144,11 +144,11 @@ class ReadArchive : Closeable {
         if (entry == 0L) {
             return null
         }
-        val name =
-            getEntryString(ArchiveEntry.pathnameUtf8(entry), ArchiveEntry.pathname(entry), charset)
-                ?: throw ArchiveException(
-                    Archive.ERRNO_FATAL, "pathname == null && pathnameUtf8 == null"
-                )
+        // an archive created from a piped stream contains a single entry without a pathname
+        // libarchive names such an entry "data" so we name it instead of failing to read the whole archive
+        val name = getEntryString(
+            ArchiveEntry.pathnameUtf8(entry), ArchiveEntry.pathname(entry), charset
+        )?.takeIf { it.isNotEmpty() } ?: "data"
         val isEncrypted = ArchiveEntry.isEncrypted(entry)
         val stat = ArchiveEntry.stat(entry)
         val lastModifiedTime = if (ArchiveEntry.mtimeIsSet(entry)) {

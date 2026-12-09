@@ -24,11 +24,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
@@ -1170,8 +1170,8 @@ private fun syncSummaryText(summary: SyncSummary): String {
 
 private fun SyncOperation.icon(): ImageVector =
     when (this) {
-        SyncOperation.Push -> Icons.AutoMirrored.Filled.ArrowForward
-        SyncOperation.Pull -> Icons.AutoMirrored.Filled.ArrowBack
+        SyncOperation.Push -> Icons.Default.ArrowUpward
+        SyncOperation.Pull -> Icons.Default.ArrowDownward
         SyncOperation.DeleteSource, SyncOperation.DeleteTarget -> Icons.Default.Delete
     }
 

@@ -24,7 +24,7 @@
           androidComposition = pkgs.androidenv.composeAndroidPackages {
             platformToolsVersion = "37.0.1";
             buildToolsVersions = [ buildToolsVersion "35.0.0" ];
-            platformVersions = [ "36" "37" ];
+            platformVersions = [ "37.2" ];
             includeNDK = true;
             ndkVersions = [ "29.0.14206865" ];
             useGoogleAPIs = false;

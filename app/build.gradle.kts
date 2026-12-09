@@ -22,6 +22,7 @@ android {
     namespace = "me.zhanghai.android.files"
     buildToolsVersion = "36.0.0"
     compileSdk = 37
+    compileSdkMinor = 2
     ndkVersion = "29.0.14206865"
     defaultConfig {
         applicationId = "me.zhanghai.android.files"
