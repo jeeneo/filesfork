@@ -86,7 +86,8 @@ fun EditorDrawerSheet(
 
     ModalDrawerSheet(
         modifier = Modifier.requiredWidth(width),
-        drawerContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+        drawerContainerColor = ThemeEngine.colors.topBarContainer,
+        drawerContentColor = ThemeEngine.colors.onTopBarContainer,
         windowInsets = WindowInsets.systemBars.only(
             WindowInsetsSides.Top + WindowInsetsSides.Start
         ),
@@ -100,13 +101,18 @@ fun EditorDrawerSheet(
             Text(
                 text = "Text editor",
                 style = MaterialTheme.typography.titleLarge,
+                color = ThemeEngine.colors.onTopBarContainer,
                 modifier = Modifier
                     .weight(1f)
                     .padding(vertical = 14.dp),
             )
             Box {
                 IconButton(onClick = { closeMenuExpanded = true }) {
-                    Icon(Icons.Filled.Close, contentDescription = "Close options")
+                    Icon(
+                        Icons.Filled.Close,
+                        contentDescription = "Close options",
+                        tint = ThemeEngine.colors.onTopBarContainer,
+                    )
                 }
                 DropdownMenu(
                     expanded = closeMenuExpanded,
@@ -167,7 +173,11 @@ fun EditorDrawerSheet(
             }
             Box {
                 IconButton(onClick = { fileMenuExpanded = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = "File options")
+                    Icon(
+                        Icons.Filled.Add,
+                        contentDescription = "File options",
+                        tint = ThemeEngine.colors.onTopBarContainer,
+                    )
                 }
                 DropdownMenu(
                     expanded = fileMenuExpanded,

@@ -60,10 +60,12 @@ import texteditor.SaveButtonState
 import texteditor.SoraEditorViewModel
 import texteditor.data.EditorLoadingIndicator
 import ui.theme.AppTheme
+import ui.theme.ThemeEngine
 import kotlin.math.abs
 
 @Composable
 fun TopBarActions(
+    modifier: Modifier = Modifier,
     title: String = "",
     cursorLine: Int = 1,
     cursorColumn: Int = 1,
@@ -134,7 +136,9 @@ fun TopBarActions(
     }
     val context = LocalContext.current
     Surface(
-        modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer
+        modifier = modifier.fillMaxWidth(),
+        color = ThemeEngine.colors.topBarContainer,
+        contentColor = ThemeEngine.colors.onTopBarContainer,
     ) {
         Column {
             Row(
@@ -255,87 +259,89 @@ fun TopBarActions(
                     onFileInfo = onFileInfo
                 )
             }
+
             HorizontalDivider(thickness = 0.4.dp, color = DividerDefaults.color.copy(0.8f))
 
-            if (!noDocuments) {
-                Column(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    if (documents.isNotEmpty() && showTabs) {
-                        DocumentTabs(
-                            documents = documents,
-                            activeDocumentId = activeDocumentId,
-                            onSelect = onSelectDocument,
-                            onClose = onCloseDocument,
-                        )
-                    }
-
-                    val alpha = if (viewModel?.isModified ?: false) 0.9f else 0.7f
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(22.5.dp)
+            Box(modifier = Modifier.fillMaxWidth()) {
+                if (!noDocuments) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .combinedClickable(
-                                    onClick = onDocumentOptions,
-                                    onLongClick = {
-                                        context.copyToClipboard(
-                                            "filename", title
-                                        )
-                                    },
-                                )
-                                .padding(start = 14.dp),
-                            horizontalAlignment = Alignment.Start,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = LocalContentColor.current.copy(alpha = alpha),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                        if (documents.isNotEmpty() && showTabs) {
+                            DocumentTabs(
+                                documents = documents,
+                                activeDocumentId = activeDocumentId,
+                                onSelect = onSelectDocument,
+                                onClose = onCloseDocument,
                             )
                         }
-                        Column(
+
+                        val alpha = if (viewModel?.isModified ?: false) 0.9f else 0.7f
+                        Row(
                             modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .combinedClickable(
-                                    onClick = onDocumentOptions,
-                                    onLongClick = {
-                                        context.copyToClipboard(
-                                            "status text", statusText
-                                        )
-                                    },
-                                )
-                                .padding(end = 14.dp),
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.Center
+                                .fillMaxWidth()
+                                .height(22.5.dp)
                         ) {
-                            Text(
-                                text = statusText,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = LocalContentColor.current.copy(alpha = 0.7f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .combinedClickable(
+                                        onClick = onDocumentOptions,
+                                        onLongClick = {
+                                            context.copyToClipboard(
+                                                "filename", title
+                                            )
+                                        },
+                                    )
+                                    .padding(start = 14.dp),
+                                horizontalAlignment = Alignment.Start,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = title,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = LocalContentColor.current.copy(alpha = alpha),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .combinedClickable(
+                                        onClick = onDocumentOptions,
+                                        onLongClick = {
+                                            context.copyToClipboard(
+                                                "status text", statusText
+                                            )
+                                        },
+                                    )
+                                    .padding(end = 14.dp),
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = statusText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = LocalContentColor.current.copy(alpha = 0.7f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
-            }
-            val settling = !noDocuments && viewModel?.editorLaidOut == false
-            if (viewModel?.isLoading == true || viewModel?.isSaving == true || settling) {
-                EditorLoadingIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(2.dp),
-                )
-            } else if (!noDocuments) {
-                Spacer(modifier = Modifier.height(2.dp))
+                val settling = !noDocuments && viewModel?.editorLaidOut == false
+                if (viewModel?.isLoading == true || viewModel?.isSaving == true || settling) {
+                    EditorLoadingIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(2.dp)
+                            .align(Alignment.BottomCenter),
+                    )
+                }
             }
         }
     }

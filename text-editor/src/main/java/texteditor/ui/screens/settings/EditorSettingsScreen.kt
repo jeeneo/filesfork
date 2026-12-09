@@ -28,6 +28,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -64,7 +65,8 @@ fun EditorSettingsScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surfaceContainer
+                color = ThemeEngine.colors.topBarContainer,
+                contentColor = ThemeEngine.colors.onTopBarContainer,
             ) {
                 Row(
                     modifier = Modifier
@@ -118,18 +120,14 @@ fun EditorSettingsScreen(
                         description = "Focus the editor automatically",
                         onClick = { viewModel.toggleAutofocus() },
                         trailing = {
-                            Switch(
-                                checked = viewModel.autoFocus, onCheckedChange = null
-                            )
+                            SettingsSwitch(checked = viewModel.autoFocus)
                         })
                     SettingsRow(
                         label = "Syntax highlighting",
                         description = "Show language colors",
                         onClick = { viewModel.toggleSyntaxHighlight() },
                         trailing = {
-                            Switch(
-                                checked = viewModel.syntaxHighlight, onCheckedChange = null
-                            )
+                            SettingsSwitch(checked = viewModel.syntaxHighlight)
                         },
                     )
                     SettingsRow(
@@ -137,16 +135,14 @@ fun EditorSettingsScreen(
                         description = "Show number line",
                         onClick = { viewModel.toggleLineNumbers() },
                         trailing = {
-                            Switch(
-                                checked = viewModel.lineNumbers, onCheckedChange = null
-                            )
+                            SettingsSwitch(checked = viewModel.lineNumbers)
                         },
                     )
                     SettingsRow(
                         label = "Minimap",
                         description = "Show minimap on end",
                         onClick = { viewModel.toggleMinimap() },
-                        trailing = { Switch(checked = viewModel.miniMap, onCheckedChange = null) },
+                        trailing = { SettingsSwitch(checked = viewModel.miniMap) },
                     )
                     SettingsRow(
                         label = "Minimap blocks",
@@ -154,10 +150,9 @@ fun EditorSettingsScreen(
                         enabled = viewModel.miniMap,
                         onClick = { viewModel.toggleMinimapBlocks() },
                         trailing = {
-                            Switch(
+                            SettingsSwitch(
                                 checked = viewModel.miniMapBlocks,
-                                onCheckedChange = null,
-                                enabled = viewModel.miniMap
+                                enabled = viewModel.miniMap,
                             )
                         },
                     )
@@ -166,9 +161,7 @@ fun EditorSettingsScreen(
                         description = "Show bar on bottom",
                         onClick = { viewModel.toggleSymbolBar() },
                         trailing = {
-                            Switch(
-                                checked = viewModel.symbolBar, onCheckedChange = null
-                            )
+                            SettingsSwitch(checked = viewModel.symbolBar)
                         },
                     )
                     SettingsRow(
@@ -176,9 +169,7 @@ fun EditorSettingsScreen(
                         description = "Show hinted glyphs",
                         onClick = { viewModel.toggleInvisibleChars() },
                         trailing = {
-                            Switch(
-                                checked = viewModel.invisibleChars, onCheckedChange = null
-                            )
+                            SettingsSwitch(checked = viewModel.invisibleChars)
                         },
                     )
                     SettingsRow(
@@ -186,9 +177,7 @@ fun EditorSettingsScreen(
                         description = "Show tabs at the top for opened files",
                         onClick = { viewModel.toggleTabs() },
                         trailing = {
-                            Switch(
-                                checked = viewModel.documentTabs, onCheckedChange = null
-                            )
+                            SettingsSwitch(checked = viewModel.documentTabs)
                         })
                     HorizontalDivider(thickness = 0.4.dp, color = DividerDefaults.color.copy(0.8f))
                     SectionHeader("Preview")
@@ -197,9 +186,7 @@ fun EditorSettingsScreen(
                         description = "Allow JS inside previewed HTML files to run",
                         onClick = { viewModel.togglePreviewJavaScript() },
                         trailing = {
-                            Switch(
-                                checked = viewModel.previewJavaScript, onCheckedChange = null
-                            )
+                            SettingsSwitch(checked = viewModel.previewJavaScript)
                         },
                     )
                     SettingsRow(
@@ -207,10 +194,7 @@ fun EditorSettingsScreen(
                         description = "Allow the preview to load resources from the internet",
                         onClick = { viewModel.togglePreviewRemoteContent() },
                         trailing = {
-                            Switch(
-                                checked = viewModel.previewRemoteContent,
-                                onCheckedChange = null,
-                            )
+                            SettingsSwitch(checked = viewModel.previewRemoteContent)
                         },
                     )
                 }
@@ -218,6 +202,25 @@ fun EditorSettingsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun SettingsSwitch(
+    checked: Boolean,
+    enabled: Boolean = true,
+) {
+    Switch(
+        checked = checked,
+        onCheckedChange = null,
+        enabled = enabled,
+        colors = SwitchDefaults.colors(
+            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainer,
+            uncheckedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            uncheckedThumbColor = MaterialTheme.colorScheme.surfaceTint,
+            checkedTrackColor = MaterialTheme.colorScheme.primary,
+            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+        ),
+    )
 }
 
 @Composable

@@ -31,11 +31,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -75,6 +73,9 @@ import texteditor.ui.bars.bottombar.SymbolInputBar
 import texteditor.ui.bars.topbar.TopBarActions
 import texteditor.ui.dialogs.data.DialogHost
 import texteditor.ui.drawer.EditorDrawerSheet
+import texteditor.ui.drawer.EditorNavigationDrawer
+import texteditor.ui.drawer.drawerDragHandle
+import texteditor.ui.drawer.rememberEditorDrawerState
 import texteditor.ui.screens.preview.PreviewScreen
 import texteditor.ui.screens.preview.PreviewState
 import texteditor.ui.screens.settings.EditorSettingsScreen
@@ -108,7 +109,7 @@ fun TextEditorScreen(
     var searchQuery by remember { mutableStateOf(initialSearchQuery) }
     var shownDocumentId by remember { mutableLongStateOf(viewModel.activeDocumentId) }
     var editorReadyId by remember { mutableLongStateOf(-1L) }
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val drawerState = rememberEditorDrawerState()
     val displayPath = viewModel.savedPath
     val typefaceToLoad = remember(viewModel.selectedFont) {
         FontRegistry.loadTypeface(context, viewModel.selectedFont)
@@ -465,9 +466,9 @@ fun TextEditorScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface),
     ) {
-        ModalNavigationDrawer(
-            drawerState = drawerState,
-            gesturesEnabled = !drawerState.isClosed,
+        EditorNavigationDrawer(
+            state = drawerState,
+            sheetWidth = 270.dp,
             drawerContent = {
                 EditorDrawerSheet(
                     documents = viewModel.openDocuments,
@@ -507,6 +508,7 @@ fun TextEditorScreen(
                 contentWindowInsets = WindowInsets.ime,
                 topBar = {
                     TopBarActions(
+                        modifier = Modifier.drawerDragHandle(drawerState),
                         title = title,
                         cursorLine = cursorLine,
                         cursorColumn = cursorColumn,
@@ -663,8 +665,11 @@ fun TextEditorScreen(
                         symbolBarState.currentState || symbolBarState.targetState || searchBarState.currentState || searchBarState.targetState
                     val bottomInsets = bottomBarInsets()
                     Surface(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .drawerDragHandle(drawerState),
                         color = ThemeEngine.colors.barContainer,
+                        contentColor = ThemeEngine.colors.onBarContainer,
                         tonalElevation = 2.dp,
                     ) {
                         Column(

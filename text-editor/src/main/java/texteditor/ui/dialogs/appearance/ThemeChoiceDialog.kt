@@ -55,10 +55,10 @@ private fun ThemeSwatch(theme: ThemeRegistry.ThemeInfo) {
     val foreground = theme.color("editor.foreground", "foreground")
         ?: Color(if (theme.isDark) 0xFFD4D4D4 else 0xFF303030)
     val accent = theme.color(
-        "button.background",
+        "textLink.foreground",
         "activityBarBadge.background",
         "focusBorder",
-        "textLink.foreground",
+        "button.background",
     ) ?: foreground
 
     Row(

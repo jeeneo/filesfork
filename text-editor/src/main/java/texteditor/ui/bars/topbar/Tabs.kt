@@ -126,7 +126,7 @@ private fun DocumentTab(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.onSecondaryContainer
         } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
+            ThemeEngine.colors.onBarContainer.copy(alpha = 0.75f)
         },
         animationSpec = tween(150),
         label = "tabContent",

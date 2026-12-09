@@ -129,6 +129,7 @@ fun SymbolInputBar(
         modifier = modifier.fillMaxWidth(),
         tonalElevation = 2.dp,
         color = ThemeEngine.colors.barContainer,
+        contentColor = ThemeEngine.colors.onBarContainer,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             HorizontalDivider(thickness = 0.4.dp)

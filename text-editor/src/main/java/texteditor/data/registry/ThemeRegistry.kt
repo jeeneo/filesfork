@@ -17,6 +17,7 @@ object ThemeRegistry {
     private const val THEME_EXTENSION = ".json"
     const val DARK_THEME_ID = "default"
     const val LIGHT_THEME_ID = "light"
+    const val OLED_THEME_ID = "oled"
 
     data class ThemeInfo(
         val id: String,

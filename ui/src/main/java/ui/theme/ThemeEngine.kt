@@ -15,7 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-enum class ThemeMode { LIGHT, DARK }
+enum class ThemeMode { LIGHT, DARK, OLED }
 
 @Immutable
 data class ThemeColors(
@@ -50,6 +50,11 @@ data class ThemeColors(
     val scrollbarThumb: Color,
     /** All bars around the editor: symbol bar, search bar and document tabs. */
     val barContainer: Color,
+    /** Text and icons drawn on [barContainer]. */
+    val onBarContainer: Color,
+    val topBarContainer: Color,
+    /** Text and icons drawn on [topBarContainer]. */
+    val onTopBarContainer: Color,
     /** Outline of a text field while it has focus. */
     val fieldBorderFocused: Color,
     /** Outline of a text field while it does not have focus. */
@@ -60,7 +65,6 @@ data class ThemeColors(
     val htmlPreviewBackground: Color,
 )
 
-/** Chrome colors used when the document theme does not supply its own. */
 object DefaultTheme {
     fun colors(mode: ThemeMode): ThemeColors = when (mode) {
         ThemeMode.DARK -> ThemeColors(
@@ -80,9 +84,38 @@ object DefaultTheme {
             scrollbarTrack = Color(0x29FFFFFF),
             scrollbarThumb = Color(0x80FFFFFF),
             barContainer = Color(0xFF2A2A2A),
+            onBarContainer = Color(0xFFE3E3E3),
+            topBarContainer = Color(0xFF161616),
+            onTopBarContainer = Color(0xFFE3E3E3),
             fieldBorderFocused = Color(0xFF888888),
             fieldBorderUnfocused = Color(0xFF525252),
             markdownPreviewBackground = Color(0xFF1E1E1E),
+            htmlPreviewBackground = Color(0xFFFFFFFF),
+        )
+
+        ThemeMode.OLED -> ThemeColors(
+            colorScheme = DarkColorScheme,
+            editorBackground = Color(0xFF000000),
+            currentLine = Color(0xFF111111),
+            bracketHighlight = Color(0xFF202020),
+            indentGuide = Color(0xFF242424),
+            indentGuideCurrent = Color(0xFF5A5A5A),
+            selectionHandle = Color(0xFFF2F2F2),
+            matchedTextBackground = Color(0x40F2F2F2),
+            selection = Color(0x40F2F2F2),
+            lineNumberBackground = Color(0xFF000000),
+            lineNumber = Color(0xFF7A7A7A),
+            lineDivider = Color(0xFF262626),
+            nonPrintableChar = Color(0xFF4A4A4A),
+            scrollbarTrack = Color(0x24FFFFFF),
+            scrollbarThumb = Color(0x80FFFFFF),
+            barContainer = Color(0xFF0A0A0A),
+            onBarContainer = Color(0xFFF2F2F2),
+            topBarContainer = Color(0xFF0A0A0A),
+            onTopBarContainer = Color(0xFFF2F2F2),
+            fieldBorderFocused = Color(0xFFA8A8A8),
+            fieldBorderUnfocused = Color(0xFF333333),
+            markdownPreviewBackground = Color(0xFF000000),
             htmlPreviewBackground = Color(0xFFFFFFFF),
         )
 
@@ -102,7 +135,10 @@ object DefaultTheme {
             nonPrintableChar = Color(0xFFAAAAAA),
             scrollbarTrack = Color(0x1F000000),
             scrollbarThumb = Color(0x59000000),
+            topBarContainer = Color(0xFF616161),
+            onTopBarContainer = Color(0xFFFFFFFF),
             barContainer = Color(0xFFE4E4E4),
+            onBarContainer = Color(0xFF303030),
             fieldBorderFocused = Color(0xFF5E5E5E),
             fieldBorderUnfocused = Color(0xFFB0B0B0),
             markdownPreviewBackground = Color(0xFF1E1E1E),
@@ -116,6 +152,11 @@ object ThemeEngine {
         @Composable
         @ReadOnlyComposable
         get() = LocalThemeColors.current
+
+    fun colorsFor(mode: ThemeMode): ThemeColors = DefaultTheme.colors(mode)
+
+    fun colorsFor(mode: ThemeMode, source: DocumentThemeColors): ThemeColors =
+        deriveThemeColors(mode, source)
 }
 
 internal val LocalThemeColors = staticCompositionLocalOf { DefaultTheme.colors(ThemeMode.DARK) }
@@ -123,7 +164,6 @@ internal val LocalThemeColors = staticCompositionLocalOf { DefaultTheme.colors(T
 @Composable
 fun AppTheme(
     darkTheme: Boolean = true,
-    /** Colors of the document theme; the default light/dark pair is used without them. */
     colors: ThemeColors? = null,
     content: @Composable () -> Unit,
 ) {

@@ -124,6 +124,7 @@ internal fun applyTheme(
     val scheme = editor.colorScheme as? TextMateColorScheme ?: buildColorScheme().also {
         editor.colorScheme = it
     }
+    scheme.setColor(EditorColorScheme.WHOLE_BACKGROUND, colors.editorBackground.toArgb())
     scheme.setColor(EditorColorScheme.SELECTION_HANDLE, colors.selectionHandle.toArgb())
     scheme.setColor(EditorColorScheme.MATCHED_TEXT_BACKGROUND, colors.matchedTextBackground.toArgb())
     scheme.setColor(EditorColorScheme.SELECTED_TEXT_BACKGROUND, colors.selection.toArgb())

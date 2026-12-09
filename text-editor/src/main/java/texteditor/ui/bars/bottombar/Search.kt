@@ -155,7 +155,11 @@ fun CustomSearchBar(
         label = "chevron",
     )
 
-    Surface(tonalElevation = 3.dp, color = ThemeEngine.colors.barContainer) {
+    Surface(
+        tonalElevation = 3.dp,
+        color = ThemeEngine.colors.barContainer,
+        contentColor = ThemeEngine.colors.onBarContainer,
+    ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             HorizontalDivider(thickness = 0.4.dp)
             Text(
@@ -172,7 +176,7 @@ fun CustomSearchBar(
                 color = if (regexError != null) {
                     MaterialTheme.colorScheme.error
                 } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
+                    ThemeEngine.colors.onBarContainer.copy(alpha = 0.75f)
                 },
                 modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
             )
