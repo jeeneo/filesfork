@@ -17,7 +17,7 @@ internal fun themeColorsFor(id: String): ThemeColors = synchronized(themeColorsC
 private fun buildThemeColors(id: String): ThemeColors {
     val mode = themeModeFor(id)
     val swatches = ThemeRegistry.find(id)?.colors
-        ?.mapValues { (_, argb) -> Color(argb) }
+        ?.mapValues { [_, argb] -> Color(argb) }
         .orEmpty()
     val source = if (id in STATIC_UI_THEME_IDS) null else documentColors(swatches)
     return if (source == null) {
@@ -90,7 +90,7 @@ private fun Map<String, Color>.pickAccent(): Pair<Color, Color?>? {
 private fun Map<String, Color>.pickPair(
     vararg keys: Pair<String, String>,
 ): Pair<Color, Color>? =
-    keys.firstNotNullOfOrNull { (backgroundKey, foregroundKey) ->
+    keys.firstNotNullOfOrNull { [backgroundKey, foregroundKey] ->
         val background = this[backgroundKey]
         val foreground = this[foregroundKey]
         if (background != null && foreground != null) background to foreground else null

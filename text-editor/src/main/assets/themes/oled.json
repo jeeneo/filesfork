@@ -9,7 +9,7 @@
                 "background": "#000000",
                 "foreground": "#E6E6E6",
                 "lineHighlight": "#111111",
-                "selection": "#3A3A3A",
+                "selection": "#FFFFFF3B",
                 "highlightedDelimitersForeground": "#89DDFF"
             }
         },
@@ -557,7 +557,7 @@
         "editorLineNumber.foreground": "#7A7A7A",
         "editorLineNumber.activeForeground": "#E6E6E6",
         "editorCursor.foreground": "#FFFFFF",
-        "editor.selectionBackground": "#3A3A3A",
+        "editor.selectionBackground": "#FFFFFF3B",
         "editor.inactiveSelectionBackground": "#262626",
         "editor.selectionHighlightBackground": "#2E2E2E",
         "editor.wordHighlightBackground": "#262626",
