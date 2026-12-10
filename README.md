@@ -34,12 +34,6 @@ Credits to [Hai Zhang](https://github.com/zhanghai) for Material Files, [Rosemoe
 
 ¹ For the "Open in Terminal" function to properly work in Termux, you need to first edit the `~/.termux/termux.properties` file from within termux, and set `allow-external-apps = true` ([info](https://wiki.termux.com/wiki/Terminal_Settings), [more info](https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent#allow-external-apps-property-mandatory)), then grant the permission from Material Files' "App Info" in settings, usually the flow is `Settings > Apps > Material Files > Permissions > Additonal permissions > Run commands in termux environment` (might be slightly different depending on your device/OS)
 
-## AI policy
-
-PRs or Issues heavily written by LLMs won't be accepted. AI-assisted code is acceptible if:
-- The submitter understands and can fully can explain what the code does without the help of LLMs, don't use LLMs to write the the body of your issue/PR
-- Doesn't add unnecessary maintance burdens or is overly complex, including but not limited to thousands of changes at once or feature-heavy additions, this is just for QoL features, not an entire suite. I want to keep the app small and light
-
 ## License
 
     Copyright (C) 2018 Hai Zhang
