@@ -36,7 +36,7 @@ import org.json.JSONObject
 import texteditor.TextEditorHost
 import texteditor.data.registry.FontRegistry
 import ui.SimpleShadow
-import ui.theme.ThemeEngine
+import androidx.compose.ui.graphics.Color
 
 data class PreviewState(
     val document: PreviewDocument,
@@ -47,6 +47,9 @@ data class PreviewState(
     val remoteContentEnabled: Boolean,
 )
 
+private val MarkdownPreviewBackground = Color(0xFF1E1E1E)
+private val HtmlPreviewBackground = Color(0xFFFFFFFF)
+
 @Composable
 fun PreviewScreen(
     state: PreviewState,
@@ -54,7 +57,6 @@ fun PreviewScreen(
     onNavigateUp: () -> Unit,
 ) {
     val context = LocalContext.current
-    val colors = ThemeEngine.colors
     val isMarkdown = state.document is PreviewDocument.Markdown
     val monoFontCss by produceState<String?>(initialValue = null, state.monoFontId, isMarkdown) {
         if (!isMarkdown) {
@@ -113,8 +115,8 @@ fun PreviewScreen(
                                 host = host,
                                 state = state,
                                 monoFontCss = css,
-                                markdownBackground = colors.markdownPreviewBackground.toArgb(),
-                                htmlBackground = colors.htmlPreviewBackground.toArgb(),
+                                markdownBackground = MarkdownPreviewBackground.toArgb(),
+                                htmlBackground = HtmlPreviewBackground.toArgb(),
                             )
                         },
                         modifier = Modifier

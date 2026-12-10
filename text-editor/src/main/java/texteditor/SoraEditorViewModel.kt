@@ -3,7 +3,6 @@
 package texteditor
 
 import android.app.Application
-import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
@@ -14,7 +13,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.material3.ColorScheme
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -54,14 +53,13 @@ import texteditor.data.encoding.bomLengthIn
 import texteditor.data.encoding.readerFor
 import texteditor.data.registry.FontRegistry
 import texteditor.data.registry.ThemeRegistry
-import texteditor.data.registry.themeColorsFor
+import texteditor.data.registry.colorSchemeFor
 import texteditor.ui.dialogs.data.DialogController
 import texteditor.ui.dialogs.data.DialogRequest
 import texteditor.ui.screens.preview.PreviewDocument
 import texteditor.ui.screens.preview.PreviewKind
 import texteditor.ui.screens.preview.PreviewReaders
 import texteditor.ui.screens.preview.PreviewState
-import ui.theme.ThemeColors
 import java.io.BufferedInputStream
 import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
@@ -225,12 +223,15 @@ class SoraEditorViewModel(
 
     var themeOptions: List<ThemeRegistry.ThemeInfo> by mutableStateOf(emptyList())
         private set
-    val darkTheme: Boolean
-        get() = ThemeRegistry.isDark(editorThemeId)
-    val editorThemeName: String
-        get() = ThemeRegistry.displayName(editorThemeId)
-    val themeColors: ThemeColors
-        get() = themeColorsFor(editorThemeId)
+
+    var darkTheme: Boolean by mutableStateOf(ThemeRegistry.isDark(EditorDefaults.THEME_ID))
+        private set
+    var editorThemeName: String by mutableStateOf(
+        ThemeRegistry.displayName(EditorDefaults.THEME_ID)
+    )
+        private set
+    var colorScheme: ColorScheme by mutableStateOf(colorSchemeFor(EditorDefaults.THEME_ID))
+        private set
 
     var content: Content by mutableStateOf(Content())
         private set
@@ -286,7 +287,7 @@ class SoraEditorViewModel(
         viewModelScope.launch { prepareEditor() }
     }
 
-    fun openNewFile() {
+    fun createNew() {
         openNew(activeSession?.let { it.path?.let(::parentOf) ?: it.directory })
     }
 
@@ -468,6 +469,7 @@ class SoraEditorViewModel(
             // Themes must be known before prefs load, so a stored theme id can be validated.
             themeOptions = ThemeRegistry.availableThemes
             loadPrefs()
+            applyTheme()
             refreshFontOptions()
         }
         grammarsLoaded()
@@ -691,9 +693,16 @@ class SoraEditorViewModel(
         savePrefs()
     }
 
+    private fun applyTheme() {
+        darkTheme = ThemeRegistry.isDark(editorThemeId)
+        editorThemeName = ThemeRegistry.displayName(editorThemeId)
+        colorScheme = colorSchemeFor(editorThemeId)
+    }
+
     fun selectTheme(themeId: String) {
         if (editorThemeId == themeId) return
         editorThemeId = themeId
+        applyTheme()
         savePrefs()
     }
 
@@ -1044,8 +1053,3 @@ class SoraEditorViewModel(
     }
 }
 
-fun deriveScrollbarDrawables(colors: ThemeColors): Pair<ColorDrawable, ColorDrawable> =
-    Pair(
-        ColorDrawable(colors.scrollbarTrack.toArgb()),
-        ColorDrawable(colors.scrollbarThumb.toArgb()),
-    )

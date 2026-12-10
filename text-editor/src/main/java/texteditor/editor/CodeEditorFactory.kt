@@ -3,8 +3,11 @@ package texteditor.editor
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.view.ViewGroup
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -26,12 +29,12 @@ import io.github.rosemoe.sora.widget.minimap.MinimapConfig
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
 import texteditor.buildColorScheme
 import texteditor.data.registry.ThemeRegistry
-import texteditor.deriveScrollbarDrawables
-import ui.theme.ThemeColors
 
 private const val EMBEDDED_SCAN_LINES = 40
 private const val EMBEDDED_SCAN_CHARS = 200_000
 private const val BOTTOM_SCROLL_EXTRA_DP = 94f
+private const val FALLBACK_BACKGROUND = 0xFF1E1E1E.toInt()
+private const val FALLBACK_FOREGROUND = 0xFFE3E3E3.toInt()
 
 @Immutable
 internal data class EditorSettings(
@@ -77,14 +80,13 @@ internal fun createCodeEditor(
     context: Context,
     settings: EditorSettings,
     typeface: Typeface,
-    colors: ThemeColors,
     language: TextMateLanguage?,
     initialText: Content,
     onFirstLayout: () -> Unit,
     onContentChange: (CodeEditor, ContentChangeEvent) -> Unit,
 ): CodeEditor {
     val editor = CodeEditor(context)
-    applyTheme(editor, settings.theme, colors)
+    applyTheme(editor, settings.theme)
     editor.applySettings(settings, typeface)
     editor.setText(initialText)
     editor.setEditorLanguage(language)
@@ -118,38 +120,76 @@ internal fun createCodeEditor(
 internal fun applyTheme(
     editor: CodeEditor,
     themeName: String,
-    colors: ThemeColors,
 ) {
     ThemeRegistry.setTheme(themeName)
+    val swatches = ThemeRegistry.find(themeName)?.colors.orEmpty()
+    val background = swatches.color("editor.background") ?: FALLBACK_BACKGROUND
+    val foreground = swatches.color("editor.foreground", "foreground") ?: FALLBACK_FOREGROUND
     val scheme = editor.colorScheme as? TextMateColorScheme ?: buildColorScheme().also {
         editor.colorScheme = it
     }
-    scheme.setColor(EditorColorScheme.WHOLE_BACKGROUND, colors.editorBackground.toArgb())
-    scheme.setColor(EditorColorScheme.SELECTION_HANDLE, colors.selectionHandle.toArgb())
-    scheme.setColor(EditorColorScheme.MATCHED_TEXT_BACKGROUND, colors.matchedTextBackground.toArgb())
-    scheme.setColor(EditorColorScheme.SELECTED_TEXT_BACKGROUND, colors.selection.toArgb())
-    scheme.setColor(EditorColorScheme.SELECTION_INSERT, colors.selection.toArgb())
-    scheme.setColor(EditorColorScheme.LINE_NUMBER_BACKGROUND, colors.lineNumberBackground.toArgb())
-    scheme.setColor(EditorColorScheme.NON_PRINTABLE_CHAR, colors.nonPrintableChar.toArgb())
-    scheme.setColor(EditorColorScheme.LINE_NUMBER, colors.lineNumber.toArgb())
-    scheme.setColor(EditorColorScheme.LINE_NUMBER_CURRENT, colors.lineNumber.toArgb())
-    scheme.setColor(EditorColorScheme.LINE_DIVIDER, colors.lineDivider.toArgb())
-    scheme.setColor(EditorColorScheme.CURRENT_LINE, colors.currentLine.toArgb())
-    scheme.setColor(EditorColorScheme.HIGHLIGHTED_DELIMITERS_BACKGROUND, colors.bracketHighlight.toArgb())
+    fun tint(alpha: Float) = foreground.blendedOver(background, alpha)
+    fun set(slot: Int, fallback: Int, vararg keys: String) =
+        scheme.setColor(slot, swatches.color(*keys) ?: fallback)
+
+    val selection = swatches.color("editor.selectionBackground")?.asBackgroundTint()
+        ?: tint(0.20f)
+    set(EditorColorScheme.SELECTION_HANDLE, foreground, "editorCursor.foreground")
+    scheme.setColor(EditorColorScheme.WHOLE_BACKGROUND, background)
+    set(
+        EditorColorScheme.MATCHED_TEXT_BACKGROUND,
+        tint(0.20f),
+        "editor.selectionHighlightBackground",
+    )
+    scheme.setColor(EditorColorScheme.SELECTED_TEXT_BACKGROUND, selection)
+    scheme.setColor(EditorColorScheme.SELECTION_INSERT, selection)
+    set(EditorColorScheme.LINE_NUMBER_BACKGROUND, background, "editorGutter.background")
+    set(EditorColorScheme.NON_PRINTABLE_CHAR, tint(0.30f), "editorWhitespace.foreground")
+    val lineNumber = swatches.color("editorLineNumber.foreground") ?: tint(0.55f)
+    scheme.setColor(EditorColorScheme.LINE_NUMBER, lineNumber)
+    scheme.setColor(EditorColorScheme.LINE_NUMBER_CURRENT, lineNumber)
+    set(EditorColorScheme.LINE_DIVIDER, tint(0.14f), "editorGroup.border", "editorWidget.border")
+    set(EditorColorScheme.CURRENT_LINE, tint(0.06f), "editor.lineHighlightBackground")
+    set(
+        EditorColorScheme.HIGHLIGHTED_DELIMITERS_BACKGROUND,
+        tint(0.12f),
+        "editorBracketMatch.background",
+    )
     scheme.setColor(EditorColorScheme.HIGHLIGHTED_DELIMITERS_UNDERLINE, 0)
     scheme.setColor(EditorColorScheme.HIGHLIGHTED_DELIMITERS_BORDER, 0)
-    scheme.setColor(EditorColorScheme.BLOCK_LINE, colors.indentGuide.toArgb())
-    scheme.setColor(EditorColorScheme.BLOCK_LINE_CURRENT, colors.indentGuideCurrent.toArgb())
+    set(
+        EditorColorScheme.BLOCK_LINE,
+        tint(0.10f),
+        "editorIndentGuide.background1",
+        "editorIndentGuide.background",
+    )
+    set(
+        EditorColorScheme.BLOCK_LINE_CURRENT,
+        tint(0.25f),
+        "editorIndentGuide.activeBackground1",
+        "editorIndentGuide.activeBackground",
+    )
     editor.isHighlightCurrentLine = false
     val dp = editor.dpUnit
     editor.setLineNumberMarginLeft(8f * dp)
     editor.setDividerMargin(8f * dp, 4f * dp)
-    val (track, thumb) = deriveScrollbarDrawables(colors)
-    editor.renderer.verticalScrollbarTrackDrawable = track
-    editor.renderer.verticalScrollbarThumbDrawable = thumb
-    editor.renderer.horizontalScrollbarTrackDrawable = track
-    editor.renderer.horizontalScrollbarThumbDrawable = thumb
+    val thumb = swatches.color("scrollbarSlider.background", "scrollbarSlider.hoverBackground")
+        ?: tint(0.50f)
+    val track = Color(thumb).copy(alpha = Color(thumb).alpha * 0.4f).toArgb()
+    editor.renderer.verticalScrollbarTrackDrawable = ColorDrawable(track)
+    editor.renderer.verticalScrollbarThumbDrawable = ColorDrawable(thumb)
+    editor.renderer.horizontalScrollbarTrackDrawable = ColorDrawable(track)
+    editor.renderer.horizontalScrollbarThumbDrawable = ColorDrawable(thumb)
 }
+
+private fun Map<String, Int>.color(vararg keys: String): Int? =
+    keys.firstNotNullOfOrNull { this[it] }
+
+private fun Int.blendedOver(background: Int, alpha: Float): Int =
+    Color(this).copy(alpha = alpha).compositeOver(Color(background)).toArgb()
+
+private fun Int.asBackgroundTint(): Int =
+    if (Color(this).alpha >= 1f) Color(this).copy(alpha = 0.35f).toArgb() else this
 
 internal fun linesToScan(text: Content, event: ContentChangeEvent): List<CharSequence>? {
     val start = event.changeStart.line

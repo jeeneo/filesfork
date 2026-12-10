@@ -61,7 +61,6 @@ import io.github.rosemoe.sora.widget.CodeEditor
 import io.github.rosemoe.sora.widget.EditorSearcher
 import texteditor.R
 import ui.theme.AppTheme
-import ui.theme.ThemeEngine
 import java.util.regex.Pattern
 import java.util.regex.PatternSyntaxException
 
@@ -157,8 +156,8 @@ fun CustomSearchBar(
 
     Surface(
         tonalElevation = 3.dp,
-        color = ThemeEngine.colors.barContainer,
-        contentColor = ThemeEngine.colors.onBarContainer,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             HorizontalDivider(thickness = 0.4.dp)
@@ -176,7 +175,7 @@ fun CustomSearchBar(
                 color = if (regexError != null) {
                     MaterialTheme.colorScheme.error
                 } else {
-                    ThemeEngine.colors.onBarContainer.copy(alpha = 0.75f)
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
                 },
                 modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
             )
@@ -224,8 +223,8 @@ fun CustomSearchBar(
                             if (searchQuery.isNotEmpty()) editor?.searcher?.gotoNext()
                         }),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = ThemeEngine.colors.fieldBorderFocused,
-                            unfocusedBorderColor = ThemeEngine.colors.fieldBorderUnfocused,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                         ),
                         trailingIcon = {
                             Box {
@@ -298,8 +297,8 @@ fun CustomSearchBar(
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = ThemeEngine.colors.fieldBorderFocused,
-                                unfocusedBorderColor = ThemeEngine.colors.fieldBorderUnfocused,
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                             ),
                         )
                     }

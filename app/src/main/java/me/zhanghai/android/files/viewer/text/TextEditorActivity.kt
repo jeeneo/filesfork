@@ -48,7 +48,7 @@ class TextEditorActivity : AppActivity() {
             initialSearchQuery = intent.getStringExtra(EXTRA_INITIAL_SEARCH_QUERY)
         }
         setContent {
-            AppTheme(darkTheme = viewModel.darkTheme, colors = viewModel.themeColors) {
+            AppTheme(darkTheme = viewModel.darkTheme, colorScheme = viewModel.colorScheme) {
                 TextEditorScreen(
                     onNavigateUp = { finish() },
                     onMinimize = { finish() },

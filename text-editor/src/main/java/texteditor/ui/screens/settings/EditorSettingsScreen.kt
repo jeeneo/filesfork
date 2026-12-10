@@ -28,7 +28,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -42,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import texteditor.SoraEditorViewModel
 import texteditor.data.registry.FontRegistry
 import ui.SimpleShadow
-import ui.theme.ThemeEngine
 import java.io.File
 
 @Composable
@@ -59,14 +57,14 @@ fun EditorSettingsScreen(
         FontFamily(FontRegistry.loadTypeface(context, viewModel.selectedFont))
     }
     Surface(
-        modifier = Modifier.fillMaxSize(), color = ThemeEngine.colors.editorBackground,
+        modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = ThemeEngine.colors.topBarContainer,
-                contentColor = ThemeEngine.colors.onTopBarContainer,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
                 Row(
                     modifier = Modifier
@@ -212,14 +210,7 @@ private fun SettingsSwitch(
     Switch(
         checked = checked,
         onCheckedChange = null,
-        enabled = enabled,
-        colors = SwitchDefaults.colors(
-            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainer,
-            uncheckedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            uncheckedThumbColor = MaterialTheme.colorScheme.surfaceTint,
-            checkedTrackColor = MaterialTheme.colorScheme.primary,
-            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-        ),
+        enabled = enabled
     )
 }
 

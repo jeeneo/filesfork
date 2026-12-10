@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,6 +37,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -42,7 +45,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import texteditor.OpenDocument
 import texteditor.fileNameOf
-import ui.theme.ThemeEngine
 
 private val TabFlare = 6.dp
 
@@ -52,6 +54,7 @@ fun DocumentTabs(
     activeDocumentId: Long,
     onSelect: (Long) -> Unit,
     onClose: (Long) -> Unit,
+    onNewFile: () -> Unit,
 ) {
     val listState = rememberLazyListState()
     val activeIndex = documents.indexOfFirst { it.id == activeDocumentId }
@@ -64,8 +67,13 @@ fun DocumentTabs(
         state = listState,
         modifier = Modifier
             .fillMaxWidth()
-            .background(ThemeEngine.colors.barContainer)
-            .padding(top = 4.dp),
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(top = 4.dp)
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onDoubleTap = { onNewFile() }
+                )
+            },
         contentPadding = PaddingValues(horizontal = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(-TabFlare),
     ) {
@@ -114,11 +122,16 @@ private fun DocumentTab(
     onClose: () -> Unit,
 ) {
     val name = document.name ?: document.path?.let(::fileNameOf) ?: "New file"
-    val title = if (document.isModified) "*$name" else name
-    val tabColor = MaterialTheme.colorScheme.surfaceContainer
+    val icon = if (document.isModified) Icons.Filled.FiberManualRecord else Icons.Filled.Close
     val tabShape = remember { InvertedBottomTabShape(topRadius = 6.dp, bottomRadius = TabFlare) }
-    val backgroundColor by animateColorAsState(
-        targetValue = if (selected) tabColor else tabColor.copy(alpha = 0f),
+    val tabColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.surfaceContainerLowest
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLowest.copy(
+                alpha = 0.65f
+            )
+        },
         animationSpec = tween(150),
         label = "tabBackground",
     )
@@ -126,7 +139,7 @@ private fun DocumentTab(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.onSecondaryContainer
         } else {
-            ThemeEngine.colors.onBarContainer.copy(alpha = 0.75f)
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
         },
         animationSpec = tween(150),
         label = "tabContent",
@@ -135,7 +148,7 @@ private fun DocumentTab(
         modifier = Modifier
             .height(28.dp)
             .clip(tabShape)
-            .background(backgroundColor)
+            .background(tabColor)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -145,7 +158,7 @@ private fun DocumentTab(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = title,
+            text = name,
             style = MaterialTheme.typography.labelLarge,
             color = contentColor,
             maxLines = 1,
@@ -160,7 +173,7 @@ private fun DocumentTab(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = Icons.Filled.Close,
+                imageVector = icon,
                 contentDescription = "Close $name",
                 tint = contentColor.copy(alpha = 0.7f),
                 modifier = Modifier.size(14.dp),

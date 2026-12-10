@@ -24,13 +24,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import ui.theme.ThemeEngine
 
 @Composable
 internal fun PreloadSurface() {
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = ThemeEngine.colors.editorBackground,
+        color = MaterialTheme.colorScheme.background,
         content = {},
     )
 }
@@ -38,7 +37,7 @@ internal fun PreloadSurface() {
 @Composable
 internal fun EmptyEditor(modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier.background(ThemeEngine.colors.editorBackground),
+        modifier = modifier.background(MaterialTheme.colorScheme.background),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

@@ -48,7 +48,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import texteditor.OpenDocument
-import ui.theme.ThemeEngine
 import texteditor.fileNameOf
 import texteditor.parentOf
 import ui.SimpleShadow
@@ -87,8 +86,8 @@ fun EditorDrawerSheet(
 
     ModalDrawerSheet(
         modifier = Modifier.requiredWidth(width),
-        drawerContainerColor = ThemeEngine.colors.topBarContainer,
-        drawerContentColor = ThemeEngine.colors.onTopBarContainer,
+        drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        drawerContentColor = MaterialTheme.colorScheme.onSurface,
         windowInsets = WindowInsets.systemBars.only(
             WindowInsetsSides.Top + WindowInsetsSides.Start
         ),
@@ -102,7 +101,7 @@ fun EditorDrawerSheet(
             Text(
                 text = "Text editor",
                 style = MaterialTheme.typography.titleLarge,
-                color = ThemeEngine.colors.onTopBarContainer,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .weight(1f)
                     .padding(vertical = 14.dp),
@@ -112,7 +111,7 @@ fun EditorDrawerSheet(
                     Icon(
                         Icons.Filled.Close,
                         contentDescription = "Close options",
-                        tint = ThemeEngine.colors.onTopBarContainer,
+                        tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }
                 DropdownMenu(
@@ -177,7 +176,7 @@ fun EditorDrawerSheet(
                     Icon(
                         Icons.Filled.Add,
                         contentDescription = "File options",
-                        tint = ThemeEngine.colors.onTopBarContainer,
+                        tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }
                 DropdownMenu(
@@ -223,7 +222,7 @@ fun EditorDrawerSheet(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(ThemeEngine.colors.editorBackground)
+                    .background(MaterialTheme.colorScheme.background)
             ) {
                 LazyColumn(modifier = Modifier.weight(1f)) {
                     if (pinnedPaths.isEmpty() && openUnpinned.isEmpty()) {

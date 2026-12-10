@@ -15,8 +15,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -48,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
@@ -79,7 +79,6 @@ import texteditor.ui.drawer.rememberEditorDrawerState
 import texteditor.ui.screens.preview.PreviewScreen
 import texteditor.ui.screens.preview.PreviewState
 import texteditor.ui.screens.settings.EditorSettingsScreen
-import ui.theme.ThemeEngine
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val HIGHLIGHT_MAX_CHARS = 15_000_000
@@ -290,7 +289,6 @@ fun TextEditorScreen(
             null
         }
     }
-    val colors = ThemeEngine.colors
     val settings = remember(
         viewModel.editorThemeId,
         viewModel.wordWrap,
@@ -320,7 +318,6 @@ fun TextEditorScreen(
         editorDocumentId = editorReadyId,
         settings = settings,
         typeface = typefaceToLoad,
-        colors = colors,
         activeLanguage = activeLanguage,
         onReloaded = ::refreshUndoRedo,
     )
@@ -484,7 +481,7 @@ fun TextEditorScreen(
                     },
                     onNewFile = {
                         scope.launch { drawerState.close() }
-                        viewModel.openNewFile()
+                        viewModel.createNew()
                     },
                     onSaveAll = {
                         scope.launch { drawerState.close() }
@@ -567,10 +564,11 @@ fun TextEditorScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxWidth()
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
-                                        onClick = { viewModel.openNewFile() })
+                                    .pointerInput(Unit) {
+                                        detectTapGestures(
+                                            onDoubleTap = { viewModel.createNew() }
+                                        )
+                                    }
                             )
                         }
 
@@ -621,7 +619,6 @@ fun TextEditorScreen(
                                                     context = ctx,
                                                     settings = settings,
                                                     typeface = typefaceToLoad,
-                                                    colors = colors,
                                                     language = activeLanguage,
                                                     initialText = viewModel.content,
                                                     onFirstLayout = viewModel::onEditorLaidOut,
@@ -668,8 +665,8 @@ fun TextEditorScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .drawerDragHandle(drawerState),
-                        color = ThemeEngine.colors.barContainer,
-                        contentColor = ThemeEngine.colors.onBarContainer,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                         tonalElevation = 2.dp,
                     ) {
                         Column(

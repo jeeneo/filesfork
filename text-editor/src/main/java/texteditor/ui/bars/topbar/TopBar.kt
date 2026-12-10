@@ -60,7 +60,6 @@ import texteditor.SaveButtonState
 import texteditor.SoraEditorViewModel
 import texteditor.data.EditorLoadingIndicator
 import ui.theme.AppTheme
-import ui.theme.ThemeEngine
 import kotlin.math.abs
 
 @Composable
@@ -137,8 +136,8 @@ fun TopBarActions(
     val context = LocalContext.current
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = ThemeEngine.colors.topBarContainer,
-        contentColor = ThemeEngine.colors.onTopBarContainer,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column {
             Row(
@@ -198,8 +197,7 @@ fun TopBarActions(
                         animationSpec = tween(durationMillis = 300),
                         label = "saveButtonMorph",
                     ) { state ->
-                        @Suppress("CascadeIf")
-                        if (state == SaveButtonState.IDLE) Icon(
+                        @Suppress("CascadeIf") if (state == SaveButtonState.IDLE) Icon(
                             Icons.Filled.Save, contentDescription = "Save"
                         )
                         else if (state == SaveButtonState.SAVED) Icon(
@@ -273,9 +271,9 @@ fun TopBarActions(
                                 activeDocumentId = activeDocumentId,
                                 onSelect = onSelectDocument,
                                 onClose = onCloseDocument,
+                                onNewFile = { viewModel?.createNew() },
                             )
                         }
-
                         val alpha = if (viewModel?.isModified ?: false) 0.9f else 0.7f
                         Row(
                             modifier = Modifier

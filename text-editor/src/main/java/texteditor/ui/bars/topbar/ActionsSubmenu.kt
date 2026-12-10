@@ -63,7 +63,7 @@ fun ActionsSubmenu(
             )
         }, onClick = {
             onDismiss()
-            viewModel?.openNewFile()
+            viewModel?.createNew()
         })
         DropdownMenuItem(leadingIcon = {
             Icon(

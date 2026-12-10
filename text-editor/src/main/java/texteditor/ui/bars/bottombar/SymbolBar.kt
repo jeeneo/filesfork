@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,7 +48,6 @@ import io.github.rosemoe.sora.widget.CodeEditor
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import texteditor.SYMBOLS
-import ui.theme.ThemeEngine
 
 private const val ReferenceWidthDp = 411f
 private const val ReferenceHeightDp = 905f
@@ -128,8 +128,8 @@ fun SymbolInputBar(
     Surface(
         modifier = modifier.fillMaxWidth(),
         tonalElevation = 2.dp,
-        color = ThemeEngine.colors.barContainer,
-        contentColor = ThemeEngine.colors.onBarContainer,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             HorizontalDivider(thickness = 0.4.dp)

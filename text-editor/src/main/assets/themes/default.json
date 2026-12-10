@@ -529,5 +529,30 @@
                 "foreground": "#FFC66D"
             }
         }
-    ]
+    ],
+    "colors": {
+        "foreground": "#CCCCCC",
+        "errorForeground": "#FF6B68",
+        "focusBorder": "#888888",
+        "input.border": "#525252",
+        "textLink.foreground": "#C6C6C6",
+        "editor.background": "#2B2B2B",
+        "editor.foreground": "#CCCCCC",
+        "editorGutter.background": "#36383A",
+        "editorLineNumber.foreground": "#919191",
+        "editorCursor.foreground": "#E3E3E3",
+        "editor.selectionBackground": "#214283",
+        "editor.lineHighlightBackground": "#323232",
+        "editorIndentGuide.background1": "#3A3A3A",
+        "editorIndentGuide.activeBackground1": "#555555",
+        "editorBracketMatch.background": "#323232",
+        "editor.selectionHighlightBackground": "#33E3E3E3",
+        "scrollbarSlider.background": "#80FFFFFF",
+        "editorGroupHeader.tabsBackground": "#2A2A2A",
+        "tab.activeForeground": "#E3E3E3",
+        "titleBar.activeBackground": "#161616",
+        "titleBar.activeForeground": "#E3E3E3",
+        "editorGroup.border": "#4A4A4A",
+        "editorWhitespace.foreground": "#545454"
+    }
 }
