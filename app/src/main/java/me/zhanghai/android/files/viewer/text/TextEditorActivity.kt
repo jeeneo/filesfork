@@ -28,6 +28,7 @@ class TextEditorActivity : AppActivity() {
         SoraEditorViewModel.factory(TextEditorHostBridge)
     }
     private var initialSearchQuery by mutableStateOf<String?>(null)
+    private var minimized = false
 
     private val createFileLauncher =
         registerForActivityResult(FileListActivity.CreateFileContract()) { path ->
@@ -51,7 +52,10 @@ class TextEditorActivity : AppActivity() {
             AppTheme(darkTheme = viewModel.darkTheme, colorScheme = viewModel.colorScheme) {
                 TextEditorScreen(
                     onNavigateUp = { finish() },
-                    onMinimize = { finish() },
+                    onMinimize = {
+                        minimized = true
+                        finish()
+                    },
                     viewModel = viewModel,
                     initialSearchQuery = initialSearchQuery,
                 )
@@ -68,6 +72,13 @@ class TextEditorActivity : AppActivity() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         updateFullscreen(newConfig.orientation)
+    }
+
+    override fun onDestroy() {
+        if (isFinishing && !isChangingConfigurations && !minimized) {
+            viewModel.discardAllDocuments()
+        }
+        super.onDestroy()
     }
 
     private fun updateFullscreen(orientation: Int) {

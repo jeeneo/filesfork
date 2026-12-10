@@ -81,4 +81,11 @@ internal object DocumentSessions {
         if (activeId == id) activeId = recentOrder.lastOrNull { it in sessions } ?: 0L
         return true
     }
+
+    fun clear() {
+        sessions.values.forEach { it.loadJob?.cancel() }
+        sessions.clear()
+        recentOrder.clear()
+        activeId = 0L
+    }
 }

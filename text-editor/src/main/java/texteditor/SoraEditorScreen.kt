@@ -146,10 +146,8 @@ fun TextEditorScreen(
         }
     }
 
-    var leaving by remember { mutableStateOf(false) }
-    val noDocuments = viewModel.openDocuments.isEmpty() && !leaving
-
     var leaveAfterClose by remember { mutableStateOf(false) }
+    val noDocuments = viewModel.openDocuments.isEmpty() && !leaveAfterClose
     val pendingCloseIds = remember { mutableStateListOf<Long>() }
 
     LaunchedEffect(saveButtonState.value) {
@@ -199,12 +197,6 @@ fun TextEditorScreen(
                 AppToasts.show(context, message)
             },
         )
-    }
-
-    fun leaveEditor() {
-        leaving = true
-        viewModel.openDocuments.map { it.id }.forEach { viewModel.close(it) }
-        onNavigateUp()
     }
 
     fun saveDocument(id: Long, onSaved: () -> Unit, onSaveError: () -> Unit = {}) {
@@ -420,7 +412,7 @@ fun TextEditorScreen(
                 id = id,
                 onSaved = {
                     if (leaveAfterClose) {
-                        leaveEditor()
+                        onNavigateUp()
                     } else {
                         viewModel.close(id)
                         advanceCloseQueue()
@@ -434,7 +426,7 @@ fun TextEditorScreen(
         },
         onMinimize = ::minimize,
         onDocumentClosed = {
-            if (leaveAfterClose) leaveEditor()
+            if (leaveAfterClose) onNavigateUp()
             advanceCloseQueue()
         },
         onCloseCancelled = {

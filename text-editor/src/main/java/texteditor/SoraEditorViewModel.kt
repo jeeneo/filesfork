@@ -315,6 +315,14 @@ class SoraEditorViewModel(
         }
     }
 
+    fun discardAllDocuments() {
+        DocumentSessions.clear()
+        activeDocumentId = 0L
+        openDocuments = emptyList()
+        loadState = LoadState.Success
+        preview = null
+    }
+
     fun close(id: Long): Boolean {
         val wasActive = activeDocumentId == id
         DocumentSessions.get(id)?.loadJob?.cancel()
