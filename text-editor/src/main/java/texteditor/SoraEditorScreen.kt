@@ -364,13 +364,12 @@ fun TextEditorScreen(
     val previewOpen = viewModel.preview != null
     val drawerOpen = !drawerState.isClosed
     val modified = viewModel.isModified
-    val interceptBack = previewOpen || drawerOpen || showSearchPanel || noDocuments || modified
+    val interceptBack = previewOpen || drawerOpen || showSearchPanel || modified
     BackHandler(enabled = interceptBack) {
         when {
             previewOpen -> viewModel.closePreview()
             drawerOpen -> scope.launch { drawerState.close() }
             showSearchPanel -> closeSearch()
-            noDocuments -> onNavigateUp()
             modified -> {
                 leaveAfterClose = true
                 viewModel.requestClose(viewModel.activeDocumentId)
