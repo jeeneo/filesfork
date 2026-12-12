@@ -60,6 +60,7 @@ fun DialogHost(
         )
 
         is DialogRequest.Language -> LanguagePickerDialog(
+            languageIndex = viewModel.languageIndex,
             detectedScope = request.detectedScope,
             selected = viewModel.languageOverride,
             onSelect = viewModel::setLanguage,

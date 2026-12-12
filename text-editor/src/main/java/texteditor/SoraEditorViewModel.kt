@@ -34,6 +34,7 @@ import texteditor.data.AppToasts
 import texteditor.data.DocumentSession
 import texteditor.data.DocumentSessions
 import texteditor.data.EditorDefaults
+import texteditor.data.EditorLanguageIndex
 import texteditor.data.EditorLanguages
 import texteditor.data.EditorPreferences
 import texteditor.data.EditorPrefsSnapshot
@@ -164,9 +165,9 @@ class SoraEditorViewModel(
         private set
     var detectEncoding: Boolean by mutableStateOf(EditorDefaults.DETECT_ENCODING)
         private set
-    var grammarsReady: Boolean by mutableStateOf(EditorLanguages.isInitialized)
-        private set
     var grammarsSettled: Boolean by mutableStateOf(EditorLanguages.isInitialized)
+        private set
+    var languageIndex: EditorLanguageIndex by mutableStateOf(EditorLanguages.snapshot())
         private set
     val isLoading: Boolean get() = loadState is LoadState.Loading
     var isSaving: Boolean by mutableStateOf(false)
@@ -494,16 +495,21 @@ class SoraEditorViewModel(
             try {
                 val app = getApplication<Application>()
                 val started = SystemClock.elapsedRealtime()
-                grammarsReady = withContext(Dispatchers.IO) { EditorLanguages.initialize(app) }
+                withContext(Dispatchers.IO) { EditorLanguages.initialize(app) }
+                refreshLanguageIndex()
                 Log.d(
                     TAG,
-                    "grammar index loaded in ${SystemClock.elapsedRealtime() - started}ms" + " (ready=$grammarsReady)",
+                    "grammar index loaded in ${SystemClock.elapsedRealtime() - started}ms" + " (ready=${languageIndex.initialized})",
                 )
             } finally {
                 grammarsSettled = true
                 grammarLoadJob = null
             }
         }
+    }
+
+    private fun refreshLanguageIndex() {
+        languageIndex = EditorLanguages.snapshot()
     }
 
     fun onEditorLaidOut() {
@@ -746,6 +752,7 @@ class SoraEditorViewModel(
             if (syntaxHighlight) {
                 val app = getApplication<Application>()
                 EditorLanguages.initialize(app)
+                withContext(Dispatchers.Main) { refreshLanguageIndex() }
                 val scope = session.languageOverride ?: EditorLanguages.scopeFor(session.name)
                 val languagesLoaded = EditorLanguages.isScopeRegistered(scope)
                 val started = SystemClock.elapsedRealtime()
@@ -855,6 +862,7 @@ class SoraEditorViewModel(
         val session = activeSession ?: return
         val path = session.path ?: return
         loadInto(session, path, isReload = true)
+        refreshLanguageIndex()
     }
 
     fun reopenWithEncoding(schemeId: String) {
@@ -873,6 +881,7 @@ class SoraEditorViewModel(
                 currentId = session.encoding.id,
             )
         )
+        refreshLanguageIndex()
     }
 
     fun applyEncoding(request: DialogRequest.EncodingPicker, schemeId: String) {

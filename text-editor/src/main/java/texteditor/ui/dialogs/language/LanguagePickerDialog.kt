@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import texteditor.data.EditorLanguageIndex
 import texteditor.data.EditorLanguages
 import ui.dialogs.BaseDialog
 import ui.dialogs.DialogAction
@@ -46,6 +47,7 @@ import ui.theme.AppTheme
 
 @Composable
 fun LanguagePickerDialog(
+    languageIndex: EditorLanguageIndex,
     detectedScope: String?,
     selected: String?,
     onSelect: (String?) -> Unit,
@@ -53,13 +55,13 @@ fun LanguagePickerDialog(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
-    val options = remember {
-        listOf(null, EditorLanguages.PLAIN_TEXT) + EditorLanguages.scopes
+    val options = remember(languageIndex) {
+        listOf(null, EditorLanguages.PLAIN_TEXT) + languageIndex.scopes
     }
 
     fun labelOf(scope: String?): String =
-        if (scope == null) "Auto (${EditorLanguages.displayName(detectedScope)})"
-        else EditorLanguages.displayName(scope)
+        if (scope == null) "Auto (${languageIndex.displayName(detectedScope)})"
+        else languageIndex.displayName(scope)
 
     val filtered = remember(options, query, detectedScope) {
         val q = query.trim()
@@ -173,6 +175,13 @@ private fun LanguagePickerDialogPreview() {
                 contentAlignment = Alignment.Center
             ) {
                 LanguagePickerDialog(
+                    languageIndex = EditorLanguageIndex(
+                        version = 1,
+                        initialized = true,
+                        pendingFiles = emptyList(),
+                        scopes = listOf("source.java"),
+                        displayNames = mapOf("source.java" to "Java"),
+                    ),
                     detectedScope = "source.java",
                     selected = null,
                     onSelect = {},

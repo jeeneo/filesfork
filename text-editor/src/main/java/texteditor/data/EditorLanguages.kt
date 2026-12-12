@@ -9,11 +9,31 @@ import android.util.Log
 import io.github.rosemoe.sora.langs.textmate.TextMateLanguage
 import io.github.rosemoe.sora.langs.textmate.registry.GrammarRegistry
 import io.github.rosemoe.sora.langs.textmate.registry.dsl.languages
-import io.github.rosemoe.sora.langs.textmate.registry.model.ThemeModel
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.regex.Pattern
-import io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry as TextMateThemeRegistry
+
+data class EditorLanguageIndex(
+    val version: Int,
+    val initialized: Boolean,
+    val pendingFiles: List<String>,
+    val scopes: List<String>,
+    val displayNames: Map<String, String>,
+) {
+    fun displayName(scope: String?): String =
+        if (scope.isNullOrEmpty()) "Plain text"
+        else displayNames[scope] ?: scope.substringAfterLast('.')
+
+    companion object {
+        val EMPTY = EditorLanguageIndex(
+            version = 0,
+            initialized = false,
+            pendingFiles = emptyList(),
+            scopes = emptyList(),
+            displayNames = emptyMap(),
+        )
+    }
+}
 
 @Suppress("SpellCheckingInspection")
 object EditorLanguages {
@@ -36,17 +56,13 @@ object EditorLanguages {
         val injectable: Boolean,
     ) {
         val isLanguage: Boolean
-            get() = !injectable && !name.startsWith("alias-") && name !in includeOnlyGrammars
+            get() = !injectable && !name.startsWith("alias-") &&
+                name.lowercase(Locale.ROOT) !in includeOnlyGrammars &&
+                displayName.lowercase(Locale.ROOT) !in includeOnlyGrammars
     }
 
     @Volatile
     private var grammars: List<Grammar> = emptyList()
-
-    @Volatile
-    private var languageScopes: List<String> = emptyList()
-
-    @Volatile
-    private var displayNames: Map<String, String> = emptyMap()
 
     @Volatile
     private var scopeByFileType: Map<String, String> = emptyMap()
@@ -55,46 +71,84 @@ object EditorLanguages {
     private var scopeByLabel: Map<String, String> = emptyMap()
 
     @Volatile
-    private var initialized = false
+    private var indexState: EditorLanguageIndex = EditorLanguageIndex.EMPTY
     private val registeredScopes = ConcurrentHashMap.newKeySet<String>()
 
     val isInitialized: Boolean
-        get() = initialized
+        get() = indexState.initialized
 
-    val scopes: List<String>
-        get() = languageScopes
+    /** The current index copy; observers compare copies to see that the index changed. */
+    fun snapshot(): EditorLanguageIndex = indexState
 
     fun initialize(context: Context): Boolean {
-        if (initialized) {
-            Log.d(TAG, "Grammar index already loaded, reusing it")
-            return true
-        }
         synchronized(this) {
-            if (initialized) return true
+            val current = indexState
+            if (current.initialized && current.pendingFiles.isEmpty()) {
+                Log.d(TAG, "Grammar index already loaded, reusing it")
+                return true
+            }
             val started = SystemClock.elapsedRealtime()
-            val loaded = runCatching { readGrammars(context) }.onFailure {
-                Log.e(
-                    TAG, "Failed to read the bundled grammars", it
-                )
-            }.getOrNull() ?: return false
-            val languageGrammars = loaded.filter { it.isLanguage }
-            grammars = loaded
-            languageScopes =
-                languageGrammars.sortedBy { it.displayName.lowercase(Locale.ROOT) }.map { it.scope }
-            displayNames = languageGrammars.associate { it.scope to it.displayName }
-            scopeByFileType = buildFileTypes(languageGrammars)
-            scopeByLabel = buildLabels(languageGrammars)
-            initialized = languageScopes.isNotEmpty()
+            EditorAssets.ensure(context)
+            val assets = context.assets
+            val files = runCatching { grammarFiles(assets) }.onFailure {
+                Log.e(TAG, "Failed to list the bundled grammars", it)
+            }.getOrNull() ?: return current.initialized
+            val firstScan = grammars.isEmpty()
+            val scanned = readGrammars(assets, if (firstScan) files else current.pendingFiles)
+            publish(
+                if (firstScan) scanned.grammars else (grammars + scanned.grammars).distinctBy { it.scope },
+                scanned.failed,
+            )
             Log.d(
                 TAG,
-                "Discovered ${loaded.size} TextMate grammars, ${languageGrammars.size} languages" + " in ${SystemClock.elapsedRealtime() - started}ms",
+                "Discovered ${grammars.size} TextMate grammars, ${indexState.scopes.size} languages" +
+                    " in ${SystemClock.elapsedRealtime() - started}ms" +
+                    if (scanned.failed.isEmpty()) "" else ", will retry ${scanned.failed.size} file(s)",
             )
-            return initialized
+            return indexState.initialized
+        }
+    }
+
+    private fun publish(loaded: List<Grammar>, pending: List<String>) {
+        val languageGrammars = loaded.filter { it.isLanguage }
+        val scopes =
+            languageGrammars.sortedBy { it.displayName.lowercase(Locale.ROOT) }.map { it.scope }
+        val displayNames = languageGrammars.associate { it.scope to it.displayName }
+        val current = indexState
+        val changed = scopes != current.scopes || displayNames != current.displayNames ||
+            pending != current.pendingFiles || languageGrammars.isNotEmpty() != current.initialized
+        grammars = loaded
+        val grammarScopes = buildLabels(languageGrammars)
+        scopeByFileType = buildFileTypes(languageGrammars, grammarScopes)
+        scopeByLabel = grammarScopes
+        indexState = EditorLanguageIndex(
+            version = if (changed) current.version + 1 else current.version,
+            initialized = languageGrammars.isNotEmpty(),
+            pendingFiles = pending,
+            scopes = scopes,
+            displayNames = displayNames,
+        )
+        if (pending.isEmpty()) reportUnresolvedTargets(grammarScopes, loaded)
+    }
+
+    private fun reportUnresolvedTargets(grammarScopes: Map<String, String>, loaded: List<Grammar>) {
+        val keys = buildSet {
+            for (grammar in loaded) {
+                add(grammar.name.lowercase(Locale.ROOT))
+                add(grammar.displayName.lowercase(Locale.ROOT))
+            }
+        }
+        val unresolved =
+            fileTypes.values.filter { it.lowercase(Locale.ROOT) !in grammarScopes } +
+                fenceLabelGrammars.values.filter { it.lowercase(Locale.ROOT) !in grammarScopes } +
+                includeOnlyGrammars.filter { it.lowercase(Locale.ROOT) !in keys }
+        if (unresolved.isNotEmpty()) {
+            Log.w(TAG, "Override tables reference grammars the assets do not define: ${unresolved.distinct()}")
         }
     }
 
     fun registerScope(scope: String?): Boolean {
-        if (scope.isNullOrEmpty() || !initialized) return false
+        if (scope.isNullOrEmpty() || !indexState.initialized) return false
         synchronized(this) {
             if (scope in registeredScopes) return true
         }
@@ -105,16 +159,15 @@ object EditorLanguages {
         !scope.isNullOrEmpty() && scope in registeredScopes
 
     private fun registerNew(scope: String?): Grammar? {
-        if (scope.isNullOrEmpty() || !initialized) return null
+        if (scope.isNullOrEmpty() || !indexState.initialized) return null
         synchronized(this) {
             val definition = registerGrammarLocked(scope) ?: return null
-            applyThemeLocked()
             return definition
         }
     }
 
     private fun registerGrammarLocked(scope: String?): Grammar? {
-        if (scope.isNullOrEmpty() || !initialized || scope in registeredScopes) return null
+        if (scope.isNullOrEmpty() || !indexState.initialized || scope in registeredScopes) return null
         val definition = grammars.firstOrNull { it.scope == scope } ?: return null
         val registered = runCatching {
             GrammarRegistry.getInstance().loadGrammars(
@@ -133,16 +186,6 @@ object EditorLanguages {
         registeredScopes += scope
         Log.d(TAG, "Registered ${definition.name} (${definition.scope})")
         return definition
-    }
-
-    private fun applyThemeLocked() {
-        val theme = TextMateThemeRegistry.getInstance().currentThemeModel
-        if (theme === ThemeModel.EMPTY) return
-        runCatching { GrammarRegistry.getInstance().setTheme(theme) }.onFailure {
-            Log.e(
-                TAG, "Failed to apply the TextMate theme", it
-            )
-        }
     }
 
     fun registerDocument(scope: String?, text: CharSequence?): Boolean {
@@ -175,13 +218,14 @@ object EditorLanguages {
         if (label.isNullOrEmpty()) return null
         val key = label.lowercase(Locale.ROOT)
         scopeByFileType[key]?.let { return it }
-        scopeByLabel[key]?.let { return it }
+        val grammarScopes = scopeByLabel
+        grammarScopes[key]?.let { return it }
         val grammarName = fenceLabelGrammars[key] ?: return null
-        return grammars.firstOrNull { it.name == grammarName }?.scope
+        return grammarScopes[grammarName.lowercase(Locale.ROOT)]
     }
 
     fun scopeFor(fileName: String?): String? {
-        if (!initialized) return null
+        if (!indexState.initialized) return null
         val path = fileName?.replace('\\', '/')?.lowercase(Locale.ROOT).orEmpty()
         if (path.isEmpty()) return null
         val types = scopeByFileType
@@ -199,31 +243,33 @@ object EditorLanguages {
         return null
     }
 
-    fun displayName(scope: String?): String {
-        if (scope.isNullOrEmpty()) return "Plain text"
-        return displayNames[scope] ?: scope.substringAfterLast('.')
-    }
-
     fun languageForScope(scope: String?): TextMateLanguage? {
         if (scope.isNullOrEmpty()) return null
-        if (displayNames[scope] == null) return null
+        if (scope !in indexState.displayNames) return null
         if (!registerScope(scope)) return null
         return runCatching { TextMateLanguage.create(scope, true) }.onFailure {
             Log.e(TAG, "Failed to create a TextMate language for $scope", it)
         }.getOrNull()
     }
 
-    private fun readGrammars(context: Context): List<Grammar> {
-        EditorAssets.ensure(context)
-        val assets = context.assets
-        return assets.list(GRAMMAR_DIR).orEmpty().sorted()
-            .filter { it.endsWith(".json", ignoreCase = true) }.mapNotNull { file ->
-                runCatching { readGrammar(assets, file) }.onFailure {
-                    Log.e(
-                        TAG, "Failed to read $file", it
-                    )
-                }.getOrNull()
-            }
+    private fun grammarFiles(assets: AssetManager): List<String> =
+        assets.list(GRAMMAR_DIR).orEmpty().sorted()
+            .filter { it.endsWith(".json", ignoreCase = true) }
+
+    private class ReadResult(val grammars: List<Grammar>, val failed: List<String>)
+
+    private fun readGrammars(assets: AssetManager, files: List<String>): ReadResult {
+        val loaded = mutableListOf<Grammar>()
+        val failed = mutableListOf<String>()
+        for (file in files) {
+            runCatching { readGrammar(assets, file) }
+                .onSuccess { grammar -> if (grammar != null) loaded += grammar }
+                .onFailure { error ->
+                    Log.e(TAG, "Failed to read $file", error)
+                    failed += file
+                }
+        }
+        return ReadResult(loaded, failed)
     }
 
     private fun readGrammar(assets: AssetManager, file: String): Grammar? {
@@ -281,8 +327,10 @@ object EditorLanguages {
         )
     }
 
-    private fun buildFileTypes(languageGrammars: List<Grammar>): Map<String, String> {
-        val byName = languageGrammars.associate { it.name to it.scope }
+    private fun buildFileTypes(
+        languageGrammars: List<Grammar>,
+        grammarScopes: Map<String, String>,
+    ): Map<String, String> {
         val types = mutableMapOf<String, String>()
         val typed = mutableSetOf<String>()
         for (grammar in languageGrammars) {
@@ -296,7 +344,7 @@ object EditorLanguages {
             if (grammar.name !in typed) types.putIfAbsent(grammar.name, grammar.scope)
         }
         for ((type, grammarName) in fileTypes) {
-            byName[grammarName]?.let { types[type] = it }
+            grammarScopes[grammarName.lowercase(Locale.ROOT)]?.let { types[type] = it }
         }
         return types
     }
@@ -339,7 +387,7 @@ object EditorLanguages {
         "handlebars" to "handlebars", "hbs" to "handlebars", "hh" to "cpp", "hlsl" to "hlsl",
         "hpp" to "cpp", "htm" to "html", "html" to "html", "hxx" to "cpp", "iced" to "coffee",
         "ini" to "ini", "ino" to "cpp", "j2" to "jinja", "jade" to "pug", "java" to "java",
-        "properties" to "java-properties", "eel" to "eel2",
+        "properties" to "java-properties", "eel" to "EEL2 (REAPER)",
         "jinja" to "jinja", "jinja2" to "jinja", "jl" to "julia", "js" to "javascript",
         "json" to "json", "jsonc" to "jsonc", "jsonnet" to "jsonnet", "jsx" to "jsx",
         "justfile" to "just", "ksh" to "shellscript", "less" to "less", "libsonnet" to "jsonnet",

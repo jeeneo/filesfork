@@ -263,17 +263,19 @@ fun TextEditorScreen(
         onMinimize()
     }
 
-    val detectedScope = remember(viewModel.openedName, viewModel.grammarsReady) {
+    val languageIndex = viewModel.languageIndex
+    val detectedScope = remember(viewModel.openedName, languageIndex) {
         EditorLanguages.scopeFor(viewModel.openedName)
     }
     val highlightActive =
-        viewModel.syntaxHighlight && viewModel.grammarsReady && viewModel.loadState is LoadState.Success && viewModel.content.length <= HIGHLIGHT_MAX_CHARS
+        viewModel.syntaxHighlight && languageIndex.initialized && viewModel.loadState is LoadState.Success && viewModel.content.length <= HIGHLIGHT_MAX_CHARS
     val activeLanguage = remember(
         viewModel.activeDocumentId,
         viewModel.languageOverride,
         detectedScope,
         highlightActive,
         viewModel.editorThemeId,
+        languageIndex,
     ) {
         if (highlightActive) {
             EditorLanguages.languageForScope(viewModel.languageOverride ?: detectedScope)
