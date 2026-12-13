@@ -24,6 +24,7 @@ object FontRegistry {
     private const val BUNDLED_FONTS_ASSET_DIR = "fonts"
     private const val DEFAULT_FALLBACK_ID = "__default_monospace__"
     private val IMPORTABLE_EXTENSIONS = setOf("ttf", "otf", "ttc")
+    private val SYSTEM_FONTS_DIR = File("/system/fonts")
 
     private fun importedFontsDir(context: Context): File =
         File(context.filesDir, IMPORTED_FONTS_DIR).apply { mkdirs() }
@@ -52,33 +53,25 @@ object FontRegistry {
     private fun bundledFontIds(context: Context): Set<String> =
         bundledFonts(context).map { it.id }.toSet()
 
-    private var cachedSystemFonts: List<FontOption>? = null
-    private var cachedImportedFonts: List<FontOption>? = null
     private val typefaceCache = mutableMapOf<String, Typeface>()
 
-    fun scanSystemFonts(): List<FontOption> {
-        cachedSystemFonts?.let { return it }
-        val files = File("/system/fonts").listFiles { f ->
-            f.isFile && f.canRead() && f.extension.lowercase() in IMPORTABLE_EXTENSIONS
-        } ?: emptyArray()
-        val result = files.sortedBy { it.name }.map { file ->
-            FontOption(id = file.absolutePath, displayName = file.name)
-        }
-        cachedSystemFonts = result
-        return result
-    }
+    private val scannedFonts = mutableMapOf<File, List<FontOption>>()
 
-    fun scanImportedFonts(context: Context): List<FontOption> {
-        cachedImportedFonts?.let { return it }
-        val files = importedFontsDir(context).listFiles { f ->
-            f.isFile && f.extension.lowercase() in IMPORTABLE_EXTENSIONS
-        } ?: emptyArray()
-        val result = files.sortedBy { it.name }.map { file ->
-            FontOption(id = file.absolutePath, displayName = file.name)
+    private fun scanFonts(directory: File, readable: Boolean): List<FontOption> =
+        scannedFonts.getOrPut(directory) {
+            val files = directory.listFiles { f ->
+                f.isFile && (!readable || f.canRead()) &&
+                    f.extension.lowercase() in IMPORTABLE_EXTENSIONS
+            } ?: emptyArray()
+            files.sortedBy { it.name }.map { file ->
+                FontOption(id = file.absolutePath, displayName = file.name)
+            }
         }
-        cachedImportedFonts = result
-        return result
-    }
+
+    fun scanSystemFonts(): List<FontOption> = scanFonts(SYSTEM_FONTS_DIR, readable = true)
+
+    fun scanImportedFonts(context: Context): List<FontOption> =
+        scanFonts(importedFontsDir(context), readable = false)
 
     fun availableFonts(
         context: Context,
@@ -182,7 +175,7 @@ object FontRegistry {
             } ?: return null
 
             typefaceCache[destFile.absolutePath] = Typeface.createFromFile(destFile)
-            cachedImportedFonts = null
+            scannedFonts.remove(importedFontsDir(context))
 
             FontOption(id = destFile.absolutePath, displayName = originalFileName)
         } catch (_: Exception) {
@@ -199,7 +192,7 @@ object FontRegistry {
         val file = File(fontId)
         if (file.parentFile == importedFontsDir(context)) {
             file.delete()
-            cachedImportedFonts = null
+            scannedFonts.remove(importedFontsDir(context))
             typefaceCache.remove(fontId)
         }
         return if (currentFontId == fontId) bundledFonts(context).firstOrNull()?.id

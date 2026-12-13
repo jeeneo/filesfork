@@ -58,7 +58,7 @@ import texteditor.OpenDocument
 import texteditor.R
 import texteditor.SaveButtonState
 import texteditor.SoraEditorViewModel
-import texteditor.data.EditorLoadingIndicator
+import texteditor.ui.EditorLoadingIndicator
 import ui.theme.AppTheme
 import kotlin.math.abs
 

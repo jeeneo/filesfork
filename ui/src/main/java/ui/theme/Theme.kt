@@ -4,11 +4,6 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-/**
- * Bases for [deriveColorScheme]. Only the roles a theme JSON can be missing are listed;
- * the derivation assigns every other role itself, so Material's own purple palette never
- * reaches the app.
- */
 internal val LightColorScheme = lightColorScheme(
     primary = Color(0xFF5E5E5E),
     background = Color(0xFFF9F9F9),

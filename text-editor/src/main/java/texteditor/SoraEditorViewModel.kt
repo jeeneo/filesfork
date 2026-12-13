@@ -50,6 +50,7 @@ import texteditor.data.encoding.LineEndings
 import texteditor.data.encoding.RecordingReader
 import texteditor.data.encoding.TextEncoder
 import texteditor.data.encoding.UnencodableCharacterException
+import texteditor.data.encoding.UndecodableTextException
 import texteditor.data.encoding.bomLengthIn
 import texteditor.data.encoding.readerFor
 import texteditor.data.registry.FontRegistry
@@ -63,6 +64,7 @@ import texteditor.ui.screens.preview.PreviewReaders
 import texteditor.ui.screens.preview.PreviewState
 import java.io.BufferedInputStream
 import java.io.IOException
+import java.nio.charset.CharacterCodingException
 import kotlin.time.Duration.Companion.milliseconds
 import io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry as EditorThemeRegistry
 
@@ -786,10 +788,23 @@ class SoraEditorViewModel(
     }
 
     private fun readDocument(path: String, forced: EncodingScheme?): LoadedDocument {
-        return host.openRead(path).use { stream ->
+        val detection = detectEncoding(path, forced)
+        return try {
+            decodeDocument(path, detection)
+        } catch (e: CharacterCodingException) {
+            // Bytes past the sample are not text in the detected charset. A guessed encoding is
+            // replaced by the lossless one so such a file still opens; a chosen encoding is kept,
+            // because silently ignoring the user's choice would hide the wrong pick.
+            if (forced != null) throw UndecodableTextException(forced.label, e)
+            decodeDocument(path, EncodingDetection(EncodingCatalog.lossless, 0))
+        }
+    }
+
+    private fun detectEncoding(path: String, forced: EncodingScheme?): EncodingDetection =
+        host.openRead(path).use { stream ->
             val buffered = BufferedInputStream(stream, EncodingDetector.SAMPLE_SIZE + 1)
             val sample = EncodingDetector.readSample(buffered)
-            val detection = when {
+            when {
                 forced != null -> EncodingDetection(
                     scheme = forced,
                     bomLength = forced.bomLengthIn(sample),
@@ -813,6 +828,11 @@ class SoraEditorViewModel(
                     },
                 )
             }
+        }
+
+    private fun decodeDocument(path: String, detection: EncodingDetection): LoadedDocument =
+        host.openRead(path).use { stream ->
+            val buffered = BufferedInputStream(stream, EncodingDetector.SAMPLE_SIZE + 1)
             val recording = RecordingReader(
                 buffered.readerFor(detection.scheme, detection.bomLength),
                 EncodingDetector.SAMPLE_SIZE,
@@ -824,7 +844,6 @@ class SoraEditorViewModel(
                 lineEnding = LineEndings.detect(recording.recorded, defaultLineEnding),
             )
         }
-    }
 
     private suspend fun finishLoad(session: DocumentSession, state: LoadState) {
         session.loadState = state

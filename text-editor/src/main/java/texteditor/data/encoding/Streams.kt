@@ -1,10 +1,16 @@
 package texteditor.data.encoding
 
+import java.io.IOException
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.Reader
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
+
+class UndecodableTextException(
+    val encodingLabel: String,
+    cause: Throwable? = null,
+) : IOException("This file cannot be read as $encodingLabel", cause)
 
 fun EncodingScheme.bomLengthIn(sample: ByteArray): Int {
     val mark = bom ?: return 0

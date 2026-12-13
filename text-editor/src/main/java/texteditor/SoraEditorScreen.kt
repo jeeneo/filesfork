@@ -60,9 +60,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import texteditor.data.AppToasts
 import texteditor.data.EditorLanguages
-import texteditor.data.EmptyEditor
-import texteditor.data.PredictiveFadeOverlay
-import texteditor.data.PreloadSurface
+import texteditor.ui.EmptyEditor
+import texteditor.ui.PredictiveFadeOverlay
+import texteditor.ui.PreloadSurface
 import texteditor.data.registry.FontRegistry
 import texteditor.editor.EditorEffects
 import texteditor.editor.EditorSettings

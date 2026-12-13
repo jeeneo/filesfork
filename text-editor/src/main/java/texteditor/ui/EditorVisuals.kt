@@ -1,4 +1,4 @@
-package texteditor.data
+package texteditor.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -65,7 +65,7 @@ internal fun EmptyEditor(modifier: Modifier = Modifier) {
 @Composable
 internal fun EditorLoadingIndicator(modifier: Modifier = Modifier) {
     LinearProgressIndicator(
-        color = MaterialTheme.colorScheme.onTertiary,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         trackColor = Color.Transparent,
         gapSize = 0.dp,
         modifier = modifier,

@@ -4,7 +4,7 @@ import java.nio.charset.Charset
 
 object EncodingCatalog {
     private const val DEFAULT_ID = "utf8"
-    private const val WINDOWS_1252_ID = "windows-1252"
+    private const val LOSSLESS_ID = "iso-8859-1"
 
     val schemes: List<EncodingScheme> = buildList {
         addEncoding("utf8", "UTF-8", UNICODE, "UTF-8", aliases = listOf("utf8", "utf-8", "cp65001"))
@@ -157,8 +157,8 @@ object EncodingCatalog {
     /** UTF-8 without BOM; also the scheme used for new documents unless the prefs say otherwise. */
     val default: EncodingScheme = schemes.firstOrNull { it.id == DEFAULT_ID } ?: schemes.first()
 
-    /** Lossless for every byte value, used as the last-resort decode fallback. */
-    val windows1252: EncodingScheme = schemes.firstOrNull { it.id == WINDOWS_1252_ID } ?: default
+    /** Maps every byte to one char, so a decode with it never fails on the bytes themselves. */
+    val lossless: EncodingScheme = schemes.firstOrNull { it.id == LOSSLESS_ID } ?: default
 
     val utf8: EncodingScheme
         get() = default

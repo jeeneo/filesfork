@@ -59,6 +59,15 @@ data class DialogAction(
     val enabled: Boolean = true,
 )
 
+fun baseNameSelection(name: String): TextRange {
+    val dot = name.lastIndexOf('.')
+    return when {
+        dot < 0 -> TextRange(0, name.length)
+        dot == 0 -> TextRange(1, name.length)
+        else -> TextRange(0, dot)
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BaseDialog(
@@ -72,6 +81,7 @@ fun BaseDialog(
     helpIcon: ImageVector? = null,
     topTrailingComposable: (@Composable () -> Unit)? = null,
     leadingAction: DialogAction? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
     trailingActions: List<DialogAction> = emptyList(),
     content: @Composable RowScope.() -> Unit = {}
 ) {
@@ -161,9 +171,14 @@ fun BaseDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    leadingAction?.let { ActionButton(it) }
+                    if (leadingContent != null) {
+                        leadingContent()
+                    } else {
+                        leadingAction?.let { ActionButton(it) }
+                    }
                     Spacer(Modifier.weight(1f))
                     trailingActions.forEach { ActionButton(it) }
                 }
@@ -178,6 +193,7 @@ private fun ActionButton(action: DialogAction) {
         Text(action.text, fontWeight = FontWeight.Medium, fontSize = 15.sp)
     }
 }
+
 
 @Composable
 fun TextInputDialog(
